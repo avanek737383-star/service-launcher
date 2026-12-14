@@ -25,7 +25,7 @@ def services():
     reg=json.loads((ROOT/'registry.json').read_text()); h=hosts(); out=[]
     def one(s):
         url=s.get('url') or f"https://{h[s['host']]}:{s['port']}/"
-        out.append({**s,'url':url,'online':check(url)})
+        out.append({**s,'url':url,'online':check(s.get('health',url))})
     ts=[threading.Thread(target=one,args=(s,)) for s in reg['services']]
     [t.start() for t in ts]; [t.join() for t in ts]
     order={s['id']:i for i,s in enumerate(reg['services'])}; out.sort(key=lambda s:order[s['id']])
