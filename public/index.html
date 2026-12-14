@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Service Launcher</title><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="icon.svg"><style>
+:root{color-scheme:light dark;--bg:#f4f6fb;--card:#fff;--text:#172033;--mut:#64748b;--acc:#2563eb}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#151d33;--text:#eef2ff;--mut:#94a3b8}}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);padding:env(safe-area-inset-top) 14px 30px}
+h1{font-size:28px;margin:18px 2px 4px}.sub{color:var(--mut);margin:0 2px 14px}
+#filters{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.chip{border:1px solid #8884;background:var(--card);color:var(--text);border-radius:999px;padding:9px 14px;font-size:15px;white-space:nowrap}.chip.on{background:var(--acc);color:#fff}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{position:relative;background:var(--card);border-radius:18px;padding:16px;min-height:132px;box-shadow:0 2px 12px #0002;cursor:pointer;overflow:hidden}
+.card.off::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffffcc,#ffffff55);backdrop-filter:grayscale(.7);pointer-events:none}
+@media(prefers-color-scheme:dark){.card.off::after{background:linear-gradient(135deg,#ffffff55,#ffffff22)}}
+.icon{font-size:34px}.name{font-weight:700;margin:8px 0 3px}.desc,.meta{color:var(--mut);font-size:13px}.dot{position:absolute;top:14px;right:14px;width:12px;height:12px;border-radius:50%;background:#22c55e}.off .dot{background:#ef4444}
+#viewer{display:none;position:fixed;inset:0;background:#000;z-index:10}#viewer iframe{width:100%;height:100%;border:0;background:#fff}
+#close{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:11;width:46px;height:46px;border-radius:50%;border:0;background:#111c;color:#fff;font-size:24px}
+#openfull{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;z-index:11;border:0;border-radius:999px;padding:12px 16px;background:#111c;color:#fff}
+dialog{border:0;border-radius:18px;max-width:92vw;background:var(--card);color:var(--text);padding:20px}dialog button{padding:11px 16px;border-radius:999px;border:0;background:var(--acc);color:#fff}
+.install{font-size:14px;color:var(--mut);margin:16px 2px}
+</style></head><body>
+<h1>🚀 Service Launcher</h1><p class="sub" id="status">Checking services…</p>
+<div id="filters"></div><div id="grid"></div>
+<p class="install">Install on iPhone: Share → Add to Home Screen.</p>
+<div id="viewer"><button id="openfull">Open full ↗</button><button id="close" aria-label="Close">✕</button><iframe id="frame" title="Service"></iframe></div>
+<dialog id="dlg"><h2 id="dtitle"></h2><p id="dbody"></p><button onclick="dlg.close()">Got it</button></dialog>
+<script>
+let all=[],filter='All',current=null;
+async function load(){try{let d=await(await fetch('api/services')).json();all=d.services;status.textContent=all.filter(s=>s.online).length+' of '+all.length+' online · links update automatically';render()}catch(e){status.textContent='Could not check services'}}
+function render(){let types=['All',...new Set(all.map(s=>s.type))];filters.innerHTML=types.map(t=>`<button class="chip ${t==filter?'on':''}" onclick="filter='${t}';render()">${t}</button>`).join('');
+grid.innerHTML=all.filter(s=>filter=='All'||s.type==filter).map(s=>`<div class="card ${s.online?'':'off'}" onclick="openSvc('${s.id}')"><span class="dot"></span><div class="icon">${s.icon}</div><div class="name">${s.name}</div><div class="desc">${s.desc}</div><div class="meta">${s.origin} · ${s.online?'Online':'Offline — tap for start help'}</div></div>`).join('')}
+function openSvc(id){let s=all.find(x=>x.id==id);current=s;if(!s.online){dtitle.textContent=s.name+' is offline';dbody.textContent=s.start;dlg.showModal();return}
+frame.src=s.url;viewer.style.display='block'}
+close.onclick=()=>{viewer.style.display='none';frame.src='about:blank'};
+openfull.onclick=()=>window.open(current.url,'_blank');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+load();setInterval(load,60000);
+</script></body></html>
