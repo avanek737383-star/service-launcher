@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v7' in sw and 'launcher-v6' not in sw
+assert 'launcher-v8' in sw and 'launcher-v7' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -55,3 +55,12 @@ assert 'allow="microphone; camera;' in html
 # v1.0.12: viewer iframe also delegates motion sensors, so CellRadar's
 # compass (deviceorientation) works inside the cross-origin viewer
 assert 'accelerometer; gyroscope; magnetometer' in html
+
+# v1.0.13: full-bleed bottom - iOS standalone viewport is one status-bar
+# short, so inset:0 viewer left a white band under every service
+assert 'viewport-fit=cover' in html
+assert '#viewer{display:none;position:fixed;top:0;left:0;right:0;height:100dvh' in html
+assert '@media(display-mode:standalone),(display-mode:fullscreen){html,body{min-height:100vh}#viewer{height:100vh}}' in html
+assert "navigator.standalone" in html and "html.standalone #viewer{height:100vh}" in html
+assert 'html{background:var(--bg)}' in html and 'background:#fff' not in html
+assert 'calc(30px + env(safe-area-inset-bottom))' in html
