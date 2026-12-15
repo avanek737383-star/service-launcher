@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v5' in sw and 'launcher-v4' not in sw
+assert 'launcher-v6' in sw and 'launcher-v5' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -46,3 +46,8 @@ assert 'current=null;unlockHubScroll()' in html  # restored on every close path
 assert "['touchmove','wheel']" in html and 'e.target!==frameEl' in html
 assert 'savedHubY=window.scrollY' in html and 'window.scrollTo(0,savedHubY)' in html
 print('ok',len(r['services']))
+
+# v1.0.11: viewer iframe delegates mic/camera (cross-origin frames get
+# nothing by default; without this getUserMedia rejects instantly
+# with NotAllowedError and no prompt - Voice Recorder / Bird ID)
+assert 'allow="microphone; camera;' in html
