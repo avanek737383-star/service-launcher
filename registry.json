@@ -267,6 +267,18 @@
    "start": "On the NUC: sudo rc-service flappy-bird-web restart",
    "type": "Fun",
    "health": "http://127.0.0.1:8113/"
+  },
+  {
+   "desc": "One-tap stay-awake page",
+   "host": "nuc",
+   "icon": "☀️",
+   "id": "watchwake",
+   "name": "Watch Wake",
+   "origin": "NUC",
+   "port": 8473,
+   "start": "On the NUC: sudo rc-service watch-wake restart",
+   "type": "Tools",
+   "health": "http://127.0.0.1:8114/"
   }
  ]
 }
