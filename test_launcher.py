@@ -24,6 +24,17 @@ assert "navigator.wakeLock.request('screen')" in html
 assert "'wakeLock' in navigator" in html  # graceful unsupported path
 assert "addEventListener('visibilitychange'" in html and 'wakeWanted' in html
 assert 'aria-pressed' in html and 'wakeState' in html
+# v1.0.3: opaque loading overlay with percentage on every service open;
+# eases to 99%, 100% only on iframe load, taps blocked (inert + overlay),
+# X/wake stay above it (z-index 11 > overlay 5)
+assert 'id="loadOverlay"' in html and 'id="loadPct"' in html and 'id="loadBar"' in html
+assert 'startLoading(s);frameEl.src=s.url' in html  # overlay up before navigation
+assert "frameEl.addEventListener('load'" in html and 'finishLoading(loadGen)' in html
+assert 'Math.min(99,' in html and 'setLoadPct(100)' in html
+assert 'frameEl.inert=true' in html and 'frameEl.inert=false' in html
+assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
+assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
+assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v3' in sw and 'launcher-v2' not in sw
+assert 'launcher-v4' in sw and 'launcher-v3' not in sw
 print('ok',len(r['services']))
