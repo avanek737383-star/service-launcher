@@ -279,6 +279,18 @@
    "start": "On the NUC: sudo rc-service watch-wake restart",
    "type": "Tools",
    "health": "http://127.0.0.1:8114/"
+  },
+  {
+   "desc": "Speed test, no ads",
+   "host": "nuc",
+   "icon": "🚀",
+   "id": "speedcheck",
+   "name": "Speed Check",
+   "origin": "NUC",
+   "port": 8474,
+   "start": "On the NUC: sudo rc-service speed-check restart",
+   "type": "Tools",
+   "health": "http://127.0.0.1:8115/api/health"
   }
  ]
 }
