@@ -59,25 +59,54 @@ gridEl.innerHTML=all.filter(s=>filter=='All'||s.type==filter).map(s=>`<div class
 // percentage, so a slow service (the printer page especially) never shows a
 // blank white page or half-loaded UI, and taps can't land on it mid-load.
 // Cross-origin iframes expose no real progress, so the percentage eases
-// toward 99% and only reaches 100% on the iframe load event; the overlay
+// toward 99% and only reaches 100% when the service is ready; the overlay
 // then clears. The ✕ and wake toggle sit above the overlay, so a hung
 // service can always be backed out of.
-let loadGen=0,loadTimer=null;
+// Router is the special case (Andrew, Dec 15): its root page is a
+// meta-refresh stub and the TP-Link login form stays hidden until the
+// page's own scripts reveal it, so the iframe load event fired long
+// before the password field existed - percentage done, then white ->
+// TP-Link blue -> password field. Router therefore opens the login page
+// directly and carries readySignal:'password': the relay injects a
+// watcher into the router HTML that postMessages here only once a
+// password field is actually visible and enabled. Until that message
+// (or a 30s safety timeout, so a broken page can still be inspected)
+// the percentage keeps climbing toward 99% and the overlay stays.
+let loadGen=0,loadTimer=null,frameLoaded=false,loadDone=false;
 function setLoadPct(p){loadPctEl.textContent=Math.floor(p)+'%';loadBarEl.style.width=p+'%'}
 function startLoading(s){let gen=++loadGen;clearInterval(loadTimer);
+frameLoaded=false;loadDone=false;
 loadIconEl.textContent=s.icon||'🚀';loadNameEl.textContent='Loading '+s.name+'…';
-loadNoteEl.textContent='';setLoadPct(0);loadOverlayEl.style.display='flex';
+loadNoteEl.textContent=s.readySignal?'Waiting for the password field…':'';
+setLoadPct(0);loadOverlayEl.style.display='flex';
 frameEl.inert=true;frameEl.setAttribute('aria-hidden','true');
-let t0=Date.now();
-loadTimer=setInterval(()=>{if(gen!==loadGen)return;let el=(Date.now()-t0)/1000;
-setLoadPct(Math.min(99,99*(1-Math.exp(-el/3.5))));
-if(el>20)loadNoteEl.textContent='Still loading — this one can be slow. Tap ✕ to go back.'},120);
+let t0=Date.now(),tau=s.readySignal?6:3.5;
+loadTimer=setInterval(()=>{if(gen!==loadGen||loadDone)return;let el=(Date.now()-t0)/1000;
+setLoadPct(Math.min(99,99*(1-Math.exp(-el/tau))));
+if(s.readySignal&&el>30){finishLoading(gen,true);return}
+if(el>20)loadNoteEl.textContent=s.readySignal?
+'Still waiting for the password field — tap ✕ to go back.':
+'Still loading — this one can be slow. Tap ✕ to go back.'},120);
 return gen}
-function finishLoading(gen){if(gen!==loadGen||!current)return;clearInterval(loadTimer);
-setLoadPct(100);loadNameEl.textContent=current.name+' loaded';
+function finishLoading(gen,timedOut){if(gen!==loadGen||!current||loadDone)return;
+loadDone=true;clearInterval(loadTimer);
+setLoadPct(100);loadNameEl.textContent=timedOut?
+current.name+' — showing what loaded':current.name+' loaded';
 setTimeout(()=>{if(gen===loadGen){loadOverlayEl.style.display='none';
 frameEl.inert=false;frameEl.removeAttribute('aria-hidden')}},250)}
-frameEl.addEventListener('load',()=>{if(current&&viewerEl.style.display=='block')finishLoading(loadGen)});
+frameEl.addEventListener('load',()=>{if(!current||viewerEl.style.display!='block')return;
+frameLoaded=true;
+// A readySignal service is not ready at load: keep the percentage
+// climbing behind the overlay until its ready message arrives.
+if(!current.readySignal)finishLoading(loadGen)});
+window.addEventListener('message',e=>{
+if(!current||!current.readySignal||loadDone)return;
+if(e.source!==frameEl.contentWindow)return;
+let origin='';try{origin=new URL(current.url).origin}catch(err){}
+if(origin&&e.origin!==origin)return;
+let d=e.data;
+if(!d||d.type!=='launcher-service-ready'||d.service!==current.id||d.ready!==current.readySignal)return;
+finishLoading(loadGen)});
 function openSvc(id){let s=all.find(x=>x.id==id);current=s;if(!s.online){dtitleEl.textContent=s.name+' is offline';dbodyEl.textContent=s.start;dlgEl.showModal();return}
 lockHubScroll();viewerEl.style.display='block';startLoading(s);frameEl.src=s.url;
 try{history.pushState({launcherViewer:s.id},'','#'+s.id)}catch(e){}}

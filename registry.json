@@ -43,7 +43,9 @@
    "id": "router",
    "name": "Router",
    "origin": "NUC",
+   "path": "/webpages/login.html",
    "port": 9445,
+   "readySignal": "password",
    "start": "Printer/router relay on NUC: sudo rc-service printer-relay restart",
    "type": "Home"
   },

@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v8' in sw and 'launcher-v7' not in sw
+assert 'launcher-v9' in sw and 'launcher-v8' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -68,3 +68,19 @@ assert 'calc(30px + env(safe-area-inset-bottom))' in html
 # v1.0.14: the launcher must not list itself as a service inside itself
 assert not any(s.get('id')=='launcher' or s.get('name')=='Service Launcher' or s.get('port')==8462 for s in r['services'])
 assert len(r['services'])==32
+
+# v1.0.15: Router waits for the actual password field, not iframe load.
+# Root is a meta-refresh stub; login form is hidden until TP-Link scripts
+# reveal it. Registry opens login page directly + readySignal, relay
+# watcher postMessages launcher-service-ready, overlay/% hold until then.
+router=next(s for s in r['services'] if s['id']=='router')
+assert router.get('path')=='/webpages/login.html'
+assert router.get('readySignal')=='password'
+assert server.service_url(router,{'nuc':'nuc.example.ts.net'})=='https://nuc.example.ts.net:9445/webpages/login.html'
+assert server.service_url({'host':'nuc','port':8462},{'nuc':'nuc.example.ts.net'})=='https://nuc.example.ts.net:8462/'
+assert "if(!current.readySignal)finishLoading(loadGen)" in html
+assert "d.type!=='launcher-service-ready'" in html
+assert 'e.source!==frameEl.contentWindow' in html
+assert 'Waiting for the password field' in html
+assert 'el>30' in html and 'showing what loaded' in html  # safety timeout
+assert 'tau=s.readySignal?6:3.5' in html  # % keeps climbing, slower ease

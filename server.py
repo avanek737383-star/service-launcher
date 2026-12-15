@@ -32,11 +32,16 @@ def health_url(s,h,url):
     if s.get('host')=='nuc' and h.get('nuc_ip'):
         return f"https://{h['nuc_ip']}:{s['port']}/"
     return url
+def service_url(s,h):
+    # Optional registry path for services whose root is only a redirect
+    # stub (Router: / meta-refreshes to /webpages/login.html, and the
+    # iframe load event for the stub fired before the real page existed).
+    return s.get('url') or f"https://{h[s['host']]}:{s['port']}{s.get('path','/')}"
 def services():
     if time.time()-cache['t']<30 and cache['data']: return cache['data']
     reg=json.loads((ROOT/'registry.json').read_text()); h=hosts(); results={}
     def one(s):
-        url=s.get('url') or f"https://{h[s['host']]}:{s['port']}/"
+        url=service_url(s,h)
         results[s['id']]={k:v for k,v in s.items() if k!='health'} | {'url':url,'online':check(health_url(s,h,url))}
     ts=[threading.Thread(target=one,args=(s,),daemon=True) for s in reg['services']]
     [t.start() for t in ts]
@@ -49,7 +54,7 @@ def services():
     for s in reg['services']:
         if s['id'] in results: out.append(results[s['id']])
         else:
-            url=s.get('url') or f"https://{h[s['host']]}:{s['port']}/"
+            url=service_url(s,h)
             out.append({k:v for k,v in s.items() if k!='health'} | {'url':url,'online':False})
     cache.update(t=time.time(),data=out); return out
 class H(SimpleHTTPRequestHandler):
