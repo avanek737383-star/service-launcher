@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v10' in sw and 'launcher-v9' not in sw
+assert 'launcher-v11' in sw and 'launcher-v10' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -96,3 +96,11 @@ assert printer.get('readySignal')=='content'
 assert printer.get('readyTimeout')==90
 assert 'Waiting for the page to finish building' in html
 assert 'if(!timedOut)setLoadPct(100)' in html
+
+# v1.0.17: services alphabetical (Andrew, Dec 15) - registry kept A-Z and
+# the hub sorts by name at render so order can never drift; filter chips
+# alphabetical after All.
+names=[s['name'] for s in r['services']]
+assert names==sorted(names,key=str.casefold), names
+assert "all.sort((a,b)=>a.name.localeCompare(b.name))" in html
+assert "a=='All'?-1" in html
