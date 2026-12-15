@@ -3,7 +3,7 @@
   {
    "desc": "This launcher",
    "host": "nuc",
-   "icon": "\ud83d\ude80",
+   "icon": "🚀",
    "id": "launcher",
    "name": "Service Launcher",
    "origin": "NUC",
@@ -15,7 +15,7 @@
   {
    "desc": "Mars-first 3D globe, Earth toggle",
    "host": "nuc",
-   "icon": "\ud83d\udd34",
+   "icon": "🔴",
    "id": "mars",
    "name": "Earth & Mars Globe",
    "origin": "NUC",
@@ -27,7 +27,7 @@
   {
    "desc": "Study Reader",
    "host": "nuc",
-   "icon": "\ud83d\udcd6",
+   "icon": "📖",
    "id": "bible",
    "name": "Bible Hub",
    "origin": "NUC",
@@ -39,7 +39,7 @@
   {
    "desc": "Web miner screen",
    "host": "nuc",
-   "icon": "\u26cf\ufe0f",
+   "icon": "⛏️",
    "id": "duino",
    "name": "Duino-Coin Miner",
    "origin": "NUC",
@@ -51,7 +51,7 @@
   {
    "desc": "TP-Link admin via relay",
    "host": "nuc",
-   "icon": "\ud83d\udce1",
+   "icon": "📡",
    "id": "router",
    "name": "Router",
    "origin": "NUC",
@@ -62,7 +62,7 @@
   {
    "desc": "HP printer via relay",
    "host": "nuc",
-   "icon": "\ud83d\udda8\ufe0f",
+   "icon": "🖨️",
    "id": "printer",
    "name": "Printer",
    "origin": "NUC",
@@ -73,7 +73,7 @@
   {
    "desc": "Marine depth / fish",
    "host": "nuc",
-   "icon": "\ud83c\udfa3",
+   "icon": "🎣",
    "id": "fishing",
    "name": "Fishing App",
    "origin": "NUC",
@@ -85,7 +85,7 @@
   {
    "desc": "Cell tower hunter",
    "host": "nuc",
-   "icon": "\ud83d\udcf6",
+   "icon": "📶",
    "id": "cell",
    "name": "Cell Radar",
    "origin": "NUC",
@@ -97,7 +97,7 @@
   {
    "desc": "FlightRadar alt",
    "host": "nuc",
-   "icon": "\u2708\ufe0f",
+   "icon": "✈️",
    "id": "sky",
    "name": "SkyTrack",
    "origin": "NUC",
@@ -109,7 +109,7 @@
   {
    "desc": "Weather unlimited",
    "host": "nuc",
-   "icon": "\ud83c\udf26\ufe0f",
+   "icon": "🌦️",
    "id": "clearcast",
    "name": "ClearCast",
    "origin": "NUC",
@@ -121,7 +121,7 @@
   {
    "desc": "Satellites in 3D",
    "host": "nuc",
-   "icon": "\ud83d\udef0\ufe0f",
+   "icon": "🛰️",
    "id": "sat",
    "name": "Satellite Tracker 3D",
    "origin": "NUC",
@@ -133,7 +133,7 @@
   {
    "desc": "Vehicle speed tracking",
    "host": "nuc",
-   "icon": "\ud83d\ude97",
+   "icon": "🚗",
    "id": "pace",
    "name": "PaceRadar",
    "origin": "NUC",
@@ -145,7 +145,7 @@
   {
    "desc": "Speed HUD",
    "host": "nuc",
-   "icon": "\ud83c\udfce\ufe0f",
+   "icon": "🏎️",
    "id": "speedo",
    "name": "Speedometer",
    "origin": "NUC",
@@ -157,7 +157,7 @@
   {
    "desc": "Sound level",
    "host": "nuc",
-   "icon": "\ud83d\udd0a",
+   "icon": "🔊",
    "id": "decibel",
    "name": "Decibel Meter",
    "origin": "NUC",
@@ -169,7 +169,7 @@
   {
    "desc": "Relaxing koi",
    "host": "nuc",
-   "icon": "\ud83d\udc1f",
+   "icon": "🐟",
    "id": "koi",
    "name": "Koi Pond",
    "origin": "NUC",
@@ -181,7 +181,7 @@
   {
    "desc": "Photo slideshow",
    "host": "nuc",
-   "icon": "\ud83d\uddbc\ufe0f",
+   "icon": "🖼️",
    "id": "slideshow",
    "name": "Family Slideshow",
    "origin": "NUC",
@@ -193,7 +193,7 @@
   {
    "desc": "XP file transfer + rover",
    "host": "nuc",
-   "icon": "\ud83e\udecf",
+   "icon": "🫏",
    "id": "donkey",
    "name": "Tiny Packet Donkey",
    "origin": "NUC",
@@ -205,29 +205,29 @@
   {
    "desc": "Helen / Margaret dashboard",
    "host": "mac",
-   "icon": "\ud83d\udee1\ufe0f",
+   "icon": "🛡️",
    "id": "scam",
    "name": "Scam Defense Dashboard",
    "origin": "Mac",
    "port": 10000,
-   "start": "On the Mac: open MyApps \u2192 Scam Defense Dashboard launcher. Terminal window open = running.",
+   "start": "On the Mac: open MyApps → Scam Defense Dashboard launcher. Terminal window open = running.",
    "type": "AI"
   },
   {
    "desc": "Family music game",
    "host": "mac",
-   "icon": "\ud83c\udfb5",
+   "icon": "🎵",
    "id": "hitster",
    "name": "Hitster Replacement",
    "origin": "Mac",
    "port": 8791,
-   "start": "On the Mac: open MyApps \u2192 Hitster launcher. Terminal window open = running.",
+   "start": "On the Mac: open MyApps → Hitster launcher. Terminal window open = running.",
    "type": "Fun"
   },
   {
    "desc": "Song generator",
    "host": "mac",
-   "icon": "\ud83c\udfbc",
+   "icon": "🎼",
    "id": "musicgen",
    "name": "AI Music Generator",
    "origin": "Mac",
@@ -238,7 +238,7 @@
   {
    "desc": "Music model UI",
    "host": "mac",
-   "icon": "\ud83c\udfb9",
+   "icon": "🎹",
    "id": "acestep",
    "name": "ACE-Step",
    "origin": "Mac",
@@ -248,13 +248,25 @@
   },
   {
    "desc": "Worker manager",
-   "icon": "\ud83e\uddec",
+   "icon": "🧬",
    "id": "fah",
    "name": "Folding@home",
    "origin": "External",
    "start": "External site. If your worker is offline, start FAHClient on the Windows PC.",
    "type": "External",
    "url": "https://app.foldingathome.org/"
+  },
+  {
+   "desc": "Tap to flap, no re-signing ever",
+   "host": "nuc",
+   "icon": "🐤",
+   "id": "flappy",
+   "name": "Flappy Bird",
+   "origin": "NUC",
+   "port": 8472,
+   "start": "On the NUC: sudo rc-service flappy-bird-web restart",
+   "type": "Fun",
+   "health": "http://127.0.0.1:8113/"
   }
  ]
 }
