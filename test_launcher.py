@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v9' in sw and 'launcher-v8' not in sw
+assert 'launcher-v10' in sw and 'launcher-v9' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -82,5 +82,17 @@ assert "if(!current.readySignal)finishLoading(loadGen)" in html
 assert "d.type!=='launcher-service-ready'" in html
 assert 'e.source!==frameEl.contentWindow' in html
 assert 'Waiting for the password field' in html
-assert 'el>30' in html and 'showing what loaded' in html  # safety timeout
-assert 'tau=s.readySignal?6:3.5' in html  # % keeps climbing, slower ease
+assert 'el>(s.readyTimeout||30)' in html and 'showing what loaded' in html  # safety timeout
+assert "tau=s.readySignal=='content'?10:s.readySignal?6:3.5" in html  # % keeps climbing, slower ease
+
+# v1.0.16: Printer waits for real EWS content, not iframe load. The HP
+# EWS forbids framing (XFO/CSP frame-ancestors + frame buster), so load
+# fired on a blocked blank document: 100%, then white. Relay strips
+# framing for launcher embeds + injects a content watcher; overlay/%
+# hold until readySignal 'content' or the 90s safety timeout, and a
+# timeout reveal never claims 100%.
+printer=next(s for s in r['services'] if s['id']=='printer')
+assert printer.get('readySignal')=='content'
+assert printer.get('readyTimeout')==90
+assert 'Waiting for the page to finish building' in html
+assert 'if(!timedOut)setLoadPct(100)' in html

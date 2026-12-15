@@ -57,6 +57,8 @@
    "name": "Printer",
    "origin": "NUC",
    "port": 9444,
+   "readySignal": "content",
+   "readyTimeout": 90,
    "start": "Printer/router relay on NUC: sudo rc-service printer-relay restart; printer must be awake.",
    "type": "Home"
   },

@@ -72,28 +72,40 @@ gridEl.innerHTML=all.filter(s=>filter=='All'||s.type==filter).map(s=>`<div class
 // password field is actually visible and enabled. Until that message
 // (or a 30s safety timeout, so a broken page can still be inspected)
 // the percentage keeps climbing toward 99% and the overlay stays.
+// Printer is the same shape, worse (Andrew, Dec 15): the HP EWS forbids
+// framing (X-Frame-Options/CSP frame-ancestors + frame buster), so the
+// load event fired on a blocked blank document - 100%, then white. The
+// relay now strips framing for launcher embeds, neutralizes the buster,
+// and injects a watcher that postMessages readySignal:'content' only
+// once real EWS content is on screen and stable; the printer is slow
+// (~1s per request), so its ease is slower and its timeout is 90s.
 let loadGen=0,loadTimer=null,frameLoaded=false,loadDone=false;
 function setLoadPct(p){loadPctEl.textContent=Math.floor(p)+'%';loadBarEl.style.width=p+'%'}
 function startLoading(s){let gen=++loadGen;clearInterval(loadTimer);
 frameLoaded=false;loadDone=false;
 loadIconEl.textContent=s.icon||'🚀';loadNameEl.textContent='Loading '+s.name+'…';
-loadNoteEl.textContent=s.readySignal?'Waiting for the password field…':'';
+loadNoteEl.textContent=s.readySignal=='password'?'Waiting for the password field…':
+s.readySignal?'Waiting for the page to finish building…':'';
 setLoadPct(0);loadOverlayEl.style.display='flex';
 frameEl.inert=true;frameEl.setAttribute('aria-hidden','true');
-let t0=Date.now(),tau=s.readySignal?6:3.5;
+let t0=Date.now(),tau=s.readySignal=='content'?10:s.readySignal?6:3.5;
 loadTimer=setInterval(()=>{if(gen!==loadGen||loadDone)return;let el=(Date.now()-t0)/1000;
-setLoadPct(Math.min(99,99*(1-Math.exp(-el/tau))));
-if(s.readySignal&&el>30){finishLoading(gen,true);return}
-if(el>20)loadNoteEl.textContent=s.readySignal?
+setLoadPct(Math.min(99,100*(1-Math.exp(-el/tau))));
+if(s.readySignal&&el>(s.readyTimeout||30)){finishLoading(gen,true);return}
+if(el>20)loadNoteEl.textContent=s.readySignal=='password'?
 'Still waiting for the password field — tap ✕ to go back.':
+s.readySignal?'Still building — this one is slow. Tap ✕ to go back.':
 'Still loading — this one can be slow. Tap ✕ to go back.'},120);
 return gen}
 function finishLoading(gen,timedOut){if(gen!==loadGen||!current||loadDone)return;
 loadDone=true;clearInterval(loadTimer);
-setLoadPct(100);loadNameEl.textContent=timedOut?
+// A timeout reveal is not "loaded": keep the percentage where it was
+// instead of claiming 100% for a page that never signalled ready.
+if(!timedOut)setLoadPct(100);
+loadNameEl.textContent=timedOut?
 current.name+' — showing what loaded':current.name+' loaded';
 setTimeout(()=>{if(gen===loadGen){loadOverlayEl.style.display='none';
-frameEl.inert=false;frameEl.removeAttribute('aria-hidden')}},250)}
+frameEl.inert=false;frameEl.removeAttribute('aria-hidden')}},timedOut?900:250)}
 frameEl.addEventListener('load',()=>{if(!current||viewerEl.style.display!='block')return;
 frameLoaded=true;
 // A readySignal service is not ready at load: keep the percentage
