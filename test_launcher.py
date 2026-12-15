@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v11' in sw and 'launcher-v10' not in sw
+assert 'launcher-v12' in sw and 'launcher-v11' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -104,3 +104,16 @@ names=[s['name'] for s in r['services']]
 assert names==sorted(names,key=str.casefold), names
 assert "all.sort((a,b)=>a.name.localeCompare(b.name))" in html
 assert "a=='All'?-1" in html
+
+# v1.0.18: Awake toggle toast - launcher-owned fading confirmation
+# (Andrew Dec 15: same fade in/out as the Jukebox shuffle toast).
+# .45s both ways, visibility delayed until fade-out ends (never a
+# display:none drop), pointer-events none, above the viewer iframe,
+# claims On only once the Wake Lock is held, silent on re-acquire.
+assert 'id="toast"' in html and 'function showToast(msg)' in html
+assert 'transition:opacity .45s ease,transform .45s ease,visibility 0s linear .45s' in html
+assert '#toast.show{opacity:1;visibility:visible' in html
+assert 'pointer-events:none' in html and 'z-index:20' in html
+assert "showToast('Screen Awake Off')" in html
+assert "if(wakeWanted&&wakeLock)showToast('Screen Awake On')" in html
+assert html.count("showToast('Screen Awake")==2  # toggle only, not visibilitychange
