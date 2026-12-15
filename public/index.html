@@ -9,7 +9,12 @@ h1{font-size:28px;margin:18px 2px 4px}.sub{color:var(--mut);margin:0 2px 14px}
 .card.off::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffffcc,#ffffff55);backdrop-filter:grayscale(.7);pointer-events:none}
 @media(prefers-color-scheme:dark){.card.off::after{background:linear-gradient(135deg,#ffffff55,#ffffff22)}}
 .icon{font-size:34px}.name{font-weight:700;margin:8px 0 3px}.desc,.meta{color:var(--mut);font-size:13px}.dot{position:absolute;top:14px;right:14px;width:12px;height:12px;border-radius:50%;background:#22c55e}.off .dot{background:#ef4444}
-#viewer{display:none;position:fixed;inset:0;background:#000;z-index:10}#viewer iframe{width:100%;height:100%;border:0;background:#fff}
+#viewer{display:none;position:fixed;inset:0;background:#000;z-index:10;overscroll-behavior:none}#viewer iframe{width:100%;height:100%;border:0;background:#fff;overscroll-behavior:contain}
+/* Viewer open: hub behind it must never scroll (Andrew, Dec 14: swiping in a
+   service sometimes scrolled the page behind the overlay). Pinning body
+   fixed at the saved offset is the reliable iOS lock; overflow:hidden
+   alone does not stop touch scroll chaining there. */
+body.viewer-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;overscroll-behavior:none}
 #loadOverlay{position:absolute;inset:0;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--bg);color:var(--text);text-align:center;padding:24px;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #loadIcon{font-size:52px;line-height:1}
 #loadName{font-size:20px;font-weight:700}
@@ -73,12 +78,26 @@ setTimeout(()=>{if(gen===loadGen){loadOverlayEl.style.display='none';
 frameEl.inert=false;frameEl.removeAttribute('aria-hidden')}},250)}
 frameEl.addEventListener('load',()=>{if(current&&viewerEl.style.display=='block')finishLoading(loadGen)});
 function openSvc(id){let s=all.find(x=>x.id==id);current=s;if(!s.online){dtitleEl.textContent=s.name+' is offline';dbodyEl.textContent=s.start;dlgEl.showModal();return}
-viewerEl.style.display='block';startLoading(s);frameEl.src=s.url;
+lockHubScroll();viewerEl.style.display='block';startLoading(s);frameEl.src=s.url;
 try{history.pushState({launcherViewer:s.id},'','#'+s.id)}catch(e){}}
 function closeViewer(fromPop){if(viewerEl.style.display!='block')return;loadGen++;clearInterval(loadTimer);
 loadOverlayEl.style.display='none';frameEl.inert=false;frameEl.removeAttribute('aria-hidden');
-viewerEl.style.display='none';frameEl.src='about:blank';current=null;
+viewerEl.style.display='none';frameEl.src='about:blank';current=null;unlockHubScroll();
 if(!fromPop&&history.state&&history.state.launcherViewer){try{history.back()}catch(e){}}}
+// Scroll lock: freeze the hub at its current offset while a service is
+// open, restore it exactly on close. Touch/wheel gestures that land on the
+// viewer chrome (overlay, buttons) are swallowed so they cannot chain to
+// the hub; gestures inside the iframe never reach this document, and the
+// pinned body gives them nothing behind to scroll.
+let savedHubY=0;
+function lockHubScroll(){if(document.body.classList.contains('viewer-open'))return;
+savedHubY=window.scrollY;document.body.style.top=(-savedHubY)+'px';
+document.body.classList.add('viewer-open')}
+function unlockHubScroll(){if(!document.body.classList.contains('viewer-open'))return;
+document.body.classList.remove('viewer-open');document.body.style.top='';
+window.scrollTo(0,savedHubY)}
+['touchmove','wheel'].forEach(ev=>viewerEl.addEventListener(ev,e=>{
+if(e.target!==frameEl)e.preventDefault()},{passive:false}));
 closeBtn.addEventListener('click',()=>closeViewer(false));
 // Back returns to the hub instead of leaving the launcher for the previous
 // tab/page: opening a service pushes a history entry, Back pops it and we
