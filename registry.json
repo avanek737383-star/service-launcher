@@ -291,6 +291,18 @@
    "start": "On the NUC: sudo rc-service speed-check restart",
    "type": "Tools",
    "health": "http://127.0.0.1:8115/api/health"
+  },
+  {
+   "desc": "Stream the ONEFIVE library, no phone copies",
+   "host": "nuc",
+   "icon": "🎧",
+   "id": "jukebox",
+   "name": "ONEFIVE Jukebox",
+   "origin": "NUC",
+   "port": 8475,
+   "start": "On the NUC: sudo rc-service onefive-jukebox restart",
+   "type": "Fun",
+   "health": "http://127.0.0.1:8116/api/stats"
   }
  ]
 }
