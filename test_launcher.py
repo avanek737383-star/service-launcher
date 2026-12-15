@@ -64,3 +64,7 @@ assert '@media(display-mode:standalone),(display-mode:fullscreen){html,body{min-
 assert "navigator.standalone" in html and "html.standalone #viewer{height:100vh}" in html
 assert 'html{background:var(--bg)}' in html and 'background:#fff' not in html
 assert 'calc(30px + env(safe-area-inset-bottom))' in html
+
+# v1.0.14: the launcher must not list itself as a service inside itself
+assert not any(s.get('id')=='launcher' or s.get('name')=='Service Launcher' or s.get('port')==8462 for s in r['services'])
+assert len(r['services'])==32

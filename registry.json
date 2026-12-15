@@ -1,18 +1,6 @@
 {
  "services": [
   {
-   "desc": "This launcher",
-   "host": "nuc",
-   "icon": "🚀",
-   "id": "launcher",
-   "name": "Service Launcher",
-   "origin": "NUC",
-   "port": 8462,
-   "start": "OpenRC service service-launcher on the NUC: sudo rc-service service-launcher restart",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8112/"
-  },
-  {
    "desc": "Mars-first 3D globe, Earth toggle",
    "host": "nuc",
    "icon": "🔴",
