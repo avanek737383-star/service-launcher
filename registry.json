@@ -315,6 +315,78 @@
    "start": "On the NUC: sudo rc-service bird-id restart. Worker: Scheduled Task Bird ID Worker on FREEHPGAMER.",
    "type": "Explore",
    "health": "http://127.0.0.1:8129/api/health"
+  },
+  {
+   "desc": "Manual order tracker, countdowns + who-owes",
+   "host": "nuc",
+   "icon": "📦",
+   "id": "package-tracker",
+   "name": "Package Tracker",
+   "origin": "NUC",
+   "port": 8480,
+   "start": "On the NUC: sudo rc-service package-tracker restart",
+   "type": "Tools",
+   "health": "http://127.0.0.1:8480/api/health"
+  },
+  {
+   "desc": "Private QR codes, made in your browser",
+   "host": "nuc",
+   "icon": "🔳",
+   "id": "qr-studio",
+   "name": "QR Studio",
+   "origin": "NUC",
+   "port": 8481,
+   "start": "On the NUC: sudo rc-service qr-studio restart",
+   "type": "Tools",
+   "health": "http://127.0.0.1:8481/api/health"
+  },
+  {
+   "desc": "Renewals + countdowns, 7/30/90 days",
+   "host": "nuc",
+   "icon": "🔁",
+   "id": "subscription-tracker",
+   "name": "Subscription Tracker",
+   "origin": "NUC",
+   "port": 8485,
+   "start": "On the NUC: sudo rc-service subscription-tracker restart",
+   "type": "Tools",
+   "health": "http://127.0.0.1:8125/api/health"
+  },
+  {
+   "desc": "SM-2 flashcards, Network+ starter deck",
+   "host": "nuc",
+   "icon": "🃏",
+   "id": "cert-flashcards",
+   "name": "Cert Flashcard Trainer",
+   "origin": "NUC",
+   "port": 8486,
+   "start": "On the NUC: sudo rc-service cert-flashcard-trainer restart",
+   "type": "Study",
+   "health": "http://127.0.0.1:8126/healthz"
+  },
+  {
+   "desc": "Record + transcribe locally with whisper.cpp",
+   "host": "nuc",
+   "icon": "🎙️",
+   "id": "voice-recorder",
+   "name": "Voice Recorder & Transcriber",
+   "origin": "NUC",
+   "port": 8488,
+   "start": "On the NUC: sudo rc-service voice-recorder restart",
+   "type": "Tools",
+   "health": "http://127.0.0.1:8488/api/status"
+  },
+  {
+   "desc": "Private PDF + image tools, OCR, files deleted",
+   "host": "nuc",
+   "icon": "🗂️",
+   "id": "pdf-toolkit",
+   "name": "Private PDF & Image Toolkit",
+   "origin": "NUC",
+   "port": 8493,
+   "start": "On the NUC: sudo rc-service private-pdf-image-toolkit restart",
+   "type": "Tools",
+   "health": "http://127.0.0.1:8493/health"
   }
  ]
 }
