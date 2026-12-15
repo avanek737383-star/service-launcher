@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v6' in sw and 'launcher-v5' not in sw
+assert 'launcher-v7' in sw and 'launcher-v6' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -51,3 +51,7 @@ print('ok',len(r['services']))
 # nothing by default; without this getUserMedia rejects instantly
 # with NotAllowedError and no prompt - Voice Recorder / Bird ID)
 assert 'allow="microphone; camera;' in html
+
+# v1.0.12: viewer iframe also delegates motion sensors, so CellRadar's
+# compass (deviceorientation) works inside the cross-origin viewer
+assert 'accelerometer; gyroscope; magnetometer' in html
