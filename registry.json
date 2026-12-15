@@ -303,6 +303,18 @@
    "start": "On the NUC: sudo rc-service onefive-jukebox restart",
    "type": "Fun",
    "health": "http://127.0.0.1:8116/api/stats"
+  },
+  {
+   "desc": "Bird ID by sound + photo, unlimited",
+   "host": "nuc",
+   "icon": "🐦",
+   "id": "birdid",
+   "name": "Bird ID",
+   "origin": "NUC + Windows PC",
+   "port": 8489,
+   "start": "On the NUC: sudo rc-service bird-id restart. Worker: Scheduled Task Bird ID Worker on FREEHPGAMER.",
+   "type": "Explore",
+   "health": "http://127.0.0.1:8129/api/health"
   }
  ]
 }
