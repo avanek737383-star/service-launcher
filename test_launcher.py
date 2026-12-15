@@ -15,4 +15,15 @@ assert 'id="closeBtn"' in html and "closeBtn.addEventListener('click',()=>closeV
 assert 'close.onclick' not in html and 'id="status"' not in html and 'status.textContent' not in html
 assert 'history.pushState({launcherViewer:s.id}' in html and "addEventListener('popstate'" in html
 assert 'maximum-scale=1' in html  # no iOS auto-zoom on login fields in viewer
+# v1.0.2: no Open full anywhere; wake-lock toggle left of X + on hub
+assert 'Open full' not in html and 'openFullBtn' not in html
+assert 'id="wakeBtnViewer"' in html and 'id="wakeBtnHub"' in html
+assert html.index('id="wakeBtnViewer"') < html.index('id="closeBtn"')
+assert "right:76px" in html  # viewer wake toggle sits left of the 52px X, no overlap
+assert "navigator.wakeLock.request('screen')" in html
+assert "'wakeLock' in navigator" in html  # graceful unsupported path
+assert "addEventListener('visibilitychange'" in html and 'wakeWanted' in html
+assert 'aria-pressed' in html and 'wakeState' in html
+sw=(pathlib.Path('public/sw.js')).read_text()
+assert 'launcher-v3' in sw and 'launcher-v2' not in sw
 print('ok',len(r['services']))
