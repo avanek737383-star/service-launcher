@@ -261,6 +261,18 @@
    "type": "Tools"
   },
   {
+   "desc": "Only your shows, no rabbit hole",
+   "health": "http://127.0.0.1:8496/api/health",
+   "host": "nuc",
+   "icon": "🎙️",
+   "id": "podcast-queue",
+   "name": "Podcast Queue",
+   "origin": "NUC",
+   "port": 8496,
+   "start": "On the NUC: sudo rc-service podcast-queue restart",
+   "type": "Fun"
+  },
+  {
    "desc": "HP printer via relay",
    "host": "nuc",
    "icon": "🖨️",
