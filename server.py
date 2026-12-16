@@ -46,7 +46,8 @@ def service_url(s,h):
 # can be awake and reachable while a GPU job (movie generation, gaming)
 # owns it, and the cards that depend on that PC should say so instead of
 # showing plain green. Middle state: amber pulsing dot + "Busy - PC
-# working", still tappable (busy is not offline). Signal comes from the
+# working", hazed and unclickable like offline (Andrew, Dec 16).
+# Signal comes from the
 # Cloud Gaming PC agent's /status: the gpu-busy flag real jobs set
 # (Folding@home yields to it, so folding alone never reads busy), a
 # running game, or VRAM at/over the FAH watchdog's 1800 MiB busy line.
@@ -99,8 +100,9 @@ def services():
             url=service_url(s,h)
             out.append({k:v for k,v in s.items() if k!='health'} | {'url':url,'online':False})
     for s in out:
-        # state: online | busy | offline. online stays True for busy so
-        # the card still opens; only offline blocks with start help.
+        # state: online | busy | offline. online stays True for busy
+        # (the PC is awake/reachable); the hub hazes busy cards and
+        # blocks opening them, offline blocks with start help.
         s['state']='offline' if not s['online'] else (
             'busy' if pc and pc['busy'] and s['id'] in PC_DEPENDENT else 'online')
         if s['state']=='busy': s['busyReason']=pc['reason']
