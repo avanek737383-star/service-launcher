@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v14' in sw and 'launcher-v13' not in sw
+assert 'launcher-v15' in sw and 'launcher-v14' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -123,7 +123,7 @@ assert html.count("showToast('Screen Awake")==2  # toggle only, not visibilitych
 # still tappable (online stays True); red stays offline-only. Signal:
 # PC agent gpu-busy flag / running game / VRAM >= 1800 MiB, so
 # Folding@home filler alone never reads busy.
-assert len(r['services'])==35  # + Cloud Gaming / macOS VM / Windows VM cards
+assert len(r['services'])==36  # + Cloud Gaming / macOS VM / Windows VM cards
 assert server.busy_reason({'gpu_flag':True,'gpu':'g, 2 %, 460 MiB, 4096 MiB'})
 assert server.busy_reason({'running':{'system':'cemu'}})
 assert server.busy_reason({'gpu':'g, 90 %, 2400 MiB, 4096 MiB'})
@@ -133,7 +133,7 @@ assert {'birdid','cloud-gaming','fah','macos-vm','windows-vm'}==server.PC_DEPEND
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v14' in sw and 'launcher-v13' not in sw
+assert 'launcher-v15' in sw and 'launcher-v14' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -145,3 +145,11 @@ assert '.card.busy .dot{background:#f59e0b;z-index:1' in html
 assert "s.state=='busy'?'aria-disabled" in html
 assert "if(!s||s.state=='busy')return" in html
 print('busy haze ok')
+
+# v1.0.21: Custom Charades card (Andrew, Dec 16) - persistent, Fun, health-checked.
+_cc = [s for s in r['services'] if s['id'] == 'custom-charades']
+assert len(_cc) == 1 and _cc[0]['port'] == 8495 and _cc[0]['type'] == 'Fun'
+assert _cc[0]['health'].endswith(':8495/api/health')
+assert [s['name'] for s in r['services']] == sorted(
+    (s['name'] for s in r['services']), key=str.lower)
+print('custom charades card ok')

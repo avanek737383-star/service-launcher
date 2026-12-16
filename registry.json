@@ -95,6 +95,18 @@
    "type": "Fun"
   },
   {
+   "desc": "Heads-up charades, unlimited custom decks",
+   "health": "http://127.0.0.1:8495/api/health",
+   "host": "nuc",
+   "icon": "🎭",
+   "id": "custom-charades",
+   "name": "Custom Charades",
+   "origin": "NUC",
+   "port": 8495,
+   "start": "On the NUC: sudo rc-service custom-charades restart",
+   "type": "Fun"
+  },
+  {
    "desc": "Sound level",
    "health": "http://127.0.0.1:8108/",
    "host": "nuc",
