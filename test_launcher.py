@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v12' in sw and 'launcher-v11' not in sw
+assert 'launcher-v13' in sw and 'launcher-v11' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -67,7 +67,7 @@ assert 'calc(30px + env(safe-area-inset-bottom))' in html
 
 # v1.0.14: the launcher must not list itself as a service inside itself
 assert not any(s.get('id')=='launcher' or s.get('name')=='Service Launcher' or s.get('port')==8462 for s in r['services'])
-assert len(r['services'])==32
+assert len(r['services'])>=32  # was 32 at v1.0.14; cards added since
 
 # v1.0.15: Router waits for the actual password field, not iframe load.
 # Root is a meta-refresh stub; login form is hidden until TP-Link scripts
@@ -117,3 +117,21 @@ assert 'pointer-events:none' in html and 'z-index:20' in html
 assert "showToast('Screen Awake Off')" in html
 assert "if(wakeWanted&&wakeLock)showToast('Screen Awake On')" in html
 assert html.count("showToast('Screen Awake")==2  # toggle only, not visibilitychange
+
+# v1.0.19: Busy middle status (Andrew, Dec 16) - PC awake but working.
+# Amber pulsing dot + "Busy - PC working" on PC-dependent cards only,
+# still tappable (online stays True); red stays offline-only. Signal:
+# PC agent gpu-busy flag / running game / VRAM >= 1800 MiB, so
+# Folding@home filler alone never reads busy.
+assert len(r['services'])==35  # + Cloud Gaming / macOS VM / Windows VM cards
+assert server.busy_reason({'gpu_flag':True,'gpu':'g, 2 %, 460 MiB, 4096 MiB'})
+assert server.busy_reason({'running':{'system':'cemu'}})
+assert server.busy_reason({'gpu':'g, 90 %, 2400 MiB, 4096 MiB'})
+assert server.busy_reason({'gpu':'g, 80 %, 900 MiB, 4096 MiB'}) is None
+assert server.busy_reason(None) is None
+assert {'birdid','cloud-gaming','fah','macos-vm','windows-vm'}==server.PC_DEPENDENT
+assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
+assert 'Busy — PC working' in html and 'class="legend"' in html
+assert "s.state=='busy'?'busy'" in html
+assert 'launcher-v13' in sw and 'launcher-v12' not in sw
+print('busy ok')

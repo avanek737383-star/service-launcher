@@ -24,6 +24,7 @@
   },
   {
    "desc": "Study Reader",
+   "health": "http://127.0.0.1:8092/",
    "host": "nuc",
    "icon": "📖",
    "id": "bible",
@@ -31,11 +32,11 @@
    "origin": "NUC",
    "port": 8444,
    "start": "On the NUC check the bible-reader OpenRC service, restart it if stopped.",
-   "type": "Study",
-   "health": "http://127.0.0.1:8092/"
+   "type": "Study"
   },
   {
    "desc": "Bird ID by sound + photo, unlimited",
+   "health": "http://127.0.0.1:8129/api/health",
    "host": "nuc",
    "icon": "🐦",
    "id": "birdid",
@@ -43,11 +44,11 @@
    "origin": "NUC + Windows PC",
    "port": 8489,
    "start": "On the NUC: sudo rc-service bird-id restart. Worker: Scheduled Task Bird ID Worker on FREEHPGAMER.",
-   "type": "Explore",
-   "health": "http://127.0.0.1:8129/api/health"
+   "type": "Explore"
   },
   {
    "desc": "Cell tower hunter",
+   "health": "http://127.0.0.1:8099/",
    "host": "nuc",
    "icon": "📶",
    "id": "cell",
@@ -55,11 +56,11 @@
    "origin": "NUC",
    "port": 8447,
    "start": "On the NUC check cell-tower-radar service.",
-   "type": "Radar",
-   "health": "http://127.0.0.1:8099/"
+   "type": "Radar"
   },
   {
    "desc": "SM-2 flashcards, Network+ starter deck",
+   "health": "http://127.0.0.1:8126/healthz",
    "host": "nuc",
    "icon": "🃏",
    "id": "cert-flashcards",
@@ -67,11 +68,11 @@
    "origin": "NUC",
    "port": 8486,
    "start": "On the NUC: sudo rc-service cert-flashcard-trainer restart",
-   "type": "Study",
-   "health": "http://127.0.0.1:8126/healthz"
+   "type": "Study"
   },
   {
    "desc": "Weather unlimited",
+   "health": "http://127.0.0.1:8101/",
    "host": "nuc",
    "icon": "🌦️",
    "id": "clearcast",
@@ -79,11 +80,23 @@
    "origin": "NUC",
    "port": 8449,
    "start": "On the NUC check clearcast service.",
-   "type": "Weather",
-   "health": "http://127.0.0.1:8101/"
+   "type": "Weather"
+  },
+  {
+   "desc": "PC games + emulators streamed to iPhone",
+   "health": "http://127.0.0.1:8130/health",
+   "host": "nuc",
+   "icon": "🎮",
+   "id": "cloud-gaming",
+   "name": "Cloud Gaming",
+   "origin": "NUC + FREEHPGAMER",
+   "port": 8490,
+   "start": "On the NUC: sudo rc-service cloud-gaming-hub restart; PC agent runs on FREEHPGAMER",
+   "type": "Fun"
   },
   {
    "desc": "Sound level",
+   "health": "http://127.0.0.1:8108/",
    "host": "nuc",
    "icon": "🔊",
    "id": "decibel",
@@ -91,11 +104,11 @@
    "origin": "NUC",
    "port": 8458,
    "start": "On the NUC check decibel-meter service.",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8108/"
+   "type": "Tools"
   },
   {
    "desc": "Web miner screen",
+   "health": "http://127.0.0.1:8095/",
    "host": "nuc",
    "icon": "⛏️",
    "id": "duino",
@@ -103,11 +116,11 @@
    "origin": "NUC",
    "port": 8445,
    "start": "On the NUC check duino-webminer service.",
-   "type": "Mining",
-   "health": "http://127.0.0.1:8095/"
+   "type": "Mining"
   },
   {
    "desc": "Mars-first 3D globe, Earth toggle",
+   "health": "http://127.0.0.1:8471/",
    "host": "nuc",
    "icon": "🔴",
    "id": "mars",
@@ -115,11 +128,11 @@
    "origin": "NUC",
    "port": 8471,
    "start": "On the NUC: sudo rc-service earth-mars-globe restart (or cd ~/earth-mars-globe && python3 server.py)",
-   "type": "Explore",
-   "health": "http://127.0.0.1:8471/"
+   "type": "Explore"
   },
   {
    "desc": "Photo slideshow",
+   "health": "http://127.0.0.1:5999/",
    "host": "nuc",
    "icon": "🖼️",
    "id": "slideshow",
@@ -127,11 +140,11 @@
    "origin": "NUC",
    "port": 8453,
    "start": "On the NUC check slideshow service.",
-   "type": "Fun",
-   "health": "http://127.0.0.1:5999/"
+   "type": "Fun"
   },
   {
    "desc": "Marine depth / fish",
+   "health": "http://127.0.0.1:8098/",
    "host": "nuc",
    "icon": "🎣",
    "id": "fishing",
@@ -139,11 +152,11 @@
    "origin": "NUC",
    "port": 8446,
    "start": "On the NUC check marine-depth-fish service.",
-   "type": "Explore",
-   "health": "http://127.0.0.1:8098/"
+   "type": "Explore"
   },
   {
    "desc": "Tap to flap, no re-signing ever",
+   "health": "http://127.0.0.1:8113/",
    "host": "nuc",
    "icon": "🐤",
    "id": "flappy",
@@ -151,8 +164,7 @@
    "origin": "NUC",
    "port": 8472,
    "start": "On the NUC: sudo rc-service flappy-bird-web restart",
-   "type": "Fun",
-   "health": "http://127.0.0.1:8113/"
+   "type": "Fun"
   },
   {
    "desc": "Worker manager",
@@ -177,6 +189,7 @@
   },
   {
    "desc": "Relaxing koi",
+   "health": "http://127.0.0.1:8110/",
    "host": "nuc",
    "icon": "🐟",
    "id": "koi",
@@ -184,11 +197,24 @@
    "origin": "NUC",
    "port": 8460,
    "start": "On the NUC check koi-pond service.",
-   "type": "Fun",
-   "health": "http://127.0.0.1:8110/"
+   "type": "Fun"
+  },
+  {
+   "desc": "macOS 26 VM on FREEHPGAMER, touch-streamed",
+   "health": "http://127.0.0.1:8494/api/health",
+   "host": "nuc",
+   "icon": "🍎",
+   "id": "macos-vm",
+   "name": "macOS VM",
+   "origin": "NUC + FREEHPGAMER",
+   "path": "/?vm=macos&autoconnect=1",
+   "port": 8494,
+   "start": "On the NUC: sudo rc-service vm-stream restart; the VM itself runs on FREEHPGAMER",
+   "type": "VM"
   },
   {
    "desc": "Stream the ONEFIVE library, no phone copies",
+   "health": "http://127.0.0.1:8116/api/stats",
    "host": "nuc",
    "icon": "🎧",
    "id": "jukebox",
@@ -196,11 +222,11 @@
    "origin": "NUC",
    "port": 8475,
    "start": "On the NUC: sudo rc-service onefive-jukebox restart",
-   "type": "Fun",
-   "health": "http://127.0.0.1:8116/api/stats"
+   "type": "Fun"
   },
   {
    "desc": "Vehicle speed tracking",
+   "health": "http://127.0.0.1:8106/",
    "host": "nuc",
    "icon": "🚗",
    "id": "pace",
@@ -208,11 +234,11 @@
    "origin": "NUC",
    "port": 8456,
    "start": "On the NUC check pace-radar service.",
-   "type": "Radar",
-   "health": "http://127.0.0.1:8106/"
+   "type": "Radar"
   },
   {
    "desc": "Manual order tracker, countdowns + who-owes",
+   "health": "http://127.0.0.1:8480/api/health",
    "host": "nuc",
    "icon": "📦",
    "id": "package-tracker",
@@ -220,8 +246,7 @@
    "origin": "NUC",
    "port": 8480,
    "start": "On the NUC: sudo rc-service package-tracker restart",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8480/api/health"
+   "type": "Tools"
   },
   {
    "desc": "HP printer via relay",
@@ -238,6 +263,7 @@
   },
   {
    "desc": "Private PDF + image tools, OCR, files deleted",
+   "health": "http://127.0.0.1:8493/health",
    "host": "nuc",
    "icon": "🗂️",
    "id": "pdf-toolkit",
@@ -245,11 +271,11 @@
    "origin": "NUC",
    "port": 8493,
    "start": "On the NUC: sudo rc-service private-pdf-image-toolkit restart",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8493/health"
+   "type": "Tools"
   },
   {
    "desc": "Private QR codes, made in your browser",
+   "health": "http://127.0.0.1:8481/api/health",
    "host": "nuc",
    "icon": "🔳",
    "id": "qr-studio",
@@ -257,8 +283,7 @@
    "origin": "NUC",
    "port": 8481,
    "start": "On the NUC: sudo rc-service qr-studio restart",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8481/api/health"
+   "type": "Tools"
   },
   {
    "desc": "TP-Link admin via relay",
@@ -275,6 +300,7 @@
   },
   {
    "desc": "Satellites in 3D",
+   "health": "http://127.0.0.1:8102/",
    "host": "nuc",
    "icon": "🛰️",
    "id": "sat",
@@ -282,8 +308,7 @@
    "origin": "NUC",
    "port": 8450,
    "start": "On the NUC check sattrack service.",
-   "type": "Explore",
-   "health": "http://127.0.0.1:8102/"
+   "type": "Explore"
   },
   {
    "desc": "Helen / Margaret dashboard",
@@ -298,6 +323,7 @@
   },
   {
    "desc": "FlightRadar alt",
+   "health": "http://127.0.0.1:8100/",
    "host": "nuc",
    "icon": "✈️",
    "id": "sky",
@@ -305,11 +331,11 @@
    "origin": "NUC",
    "port": 8448,
    "start": "On the NUC check skytrack service.",
-   "type": "Radar",
-   "health": "http://127.0.0.1:8100/"
+   "type": "Radar"
   },
   {
    "desc": "Speed test, no ads",
+   "health": "http://127.0.0.1:8115/api/health",
    "host": "nuc",
    "icon": "🚀",
    "id": "speedcheck",
@@ -317,11 +343,11 @@
    "origin": "NUC",
    "port": 8474,
    "start": "On the NUC: sudo rc-service speed-check restart",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8115/api/health"
+   "type": "Tools"
   },
   {
    "desc": "Speed HUD",
+   "health": "http://127.0.0.1:8107/",
    "host": "nuc",
    "icon": "🏎️",
    "id": "speedo",
@@ -329,11 +355,11 @@
    "origin": "NUC",
    "port": 8457,
    "start": "On the NUC check speedometer service.",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8107/"
+   "type": "Tools"
   },
   {
    "desc": "Renewals + countdowns, 7/30/90 days",
+   "health": "http://127.0.0.1:8125/api/health",
    "host": "nuc",
    "icon": "🔁",
    "id": "subscription-tracker",
@@ -341,11 +367,11 @@
    "origin": "NUC",
    "port": 8485,
    "start": "On the NUC: sudo rc-service subscription-tracker restart",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8125/api/health"
+   "type": "Tools"
   },
   {
    "desc": "XP file transfer + rover",
+   "health": "http://127.0.0.1:8111/",
    "host": "nuc",
    "icon": "🫏",
    "id": "donkey",
@@ -353,11 +379,11 @@
    "origin": "NUC",
    "port": 8461,
    "start": "On the NUC: sudo rc-service donkey-queue restart. XP Receiver must be running on COM4.",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8111/"
+   "type": "Tools"
   },
   {
    "desc": "Record + transcribe locally with whisper.cpp",
+   "health": "http://127.0.0.1:8488/api/status",
    "host": "nuc",
    "icon": "🎙️",
    "id": "voice-recorder",
@@ -365,11 +391,11 @@
    "origin": "NUC",
    "port": 8488,
    "start": "On the NUC: sudo rc-service voice-recorder restart",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8488/api/status"
+   "type": "Tools"
   },
   {
    "desc": "One-tap stay-awake page",
+   "health": "http://127.0.0.1:8114/",
    "host": "nuc",
    "icon": "☀️",
    "id": "watchwake",
@@ -377,8 +403,20 @@
    "origin": "NUC",
    "port": 8473,
    "start": "On the NUC: sudo rc-service watch-wake restart",
-   "type": "Tools",
-   "health": "http://127.0.0.1:8114/"
+   "type": "Tools"
+  },
+  {
+   "desc": "Windows 11 VM on FREEHPGAMER, touch-streamed",
+   "health": "http://127.0.0.1:8494/api/health",
+   "host": "nuc",
+   "icon": "🪟",
+   "id": "windows-vm",
+   "name": "Windows VM",
+   "origin": "NUC + FREEHPGAMER",
+   "path": "/?vm=windows&autoconnect=1",
+   "port": 8494,
+   "start": "On the NUC: sudo rc-service vm-stream restart; the VM itself runs on FREEHPGAMER",
+   "type": "VM"
   }
  ]
 }

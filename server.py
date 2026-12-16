@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-import json, ssl, subprocess, threading, time, urllib.request
+import http.client, json, re, socket, ssl, subprocess, threading, time, urllib.request
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 ROOT=Path(__file__).parent; PUB=ROOT/'public'
-cache={'t':0,'data':None}
+cache={'t':0,'data':None,'pc':None}
 def hosts():
     h={'nuc':'nucwol3-ssd.taile72a68.ts.net','mac':'the-macsimal-computing-experience-2.taile72a68.ts.net'}
     try:
@@ -13,6 +13,10 @@ def hosts():
         if ips: h['nuc_ip']=ips[0]
         for p in d.get('Peer',{}).values():
             if 'Macsimal' in p.get('HostName',''): h['mac']=p['DNSName'].rstrip('.')
+            if p.get('HostName','').upper()=='FREEHPGAMER':
+                h['pc']=p['DNSName'].rstrip('.')
+                ips=[ip for ip in p.get('TailscaleIPs',[]) if ':' not in ip]
+                if ips: h['pc_ip']=ips[0]
     except Exception: pass
     return h
 def check(url):
@@ -37,9 +41,46 @@ def service_url(s,h):
     # stub (Router: / meta-refreshes to /webpages/login.html, and the
     # iframe load event for the stub fired before the real page existed).
     return s.get('url') or f"https://{h[s['host']]}:{s['port']}{s.get('path','/')}"
+
+# Busy (Andrew, Dec 16): online/offline was not enough - the Windows PC
+# can be awake and reachable while a GPU job (movie generation, gaming)
+# owns it, and the cards that depend on that PC should say so instead of
+# showing plain green. Middle state: amber pulsing dot + "Busy - PC
+# working", still tappable (busy is not offline). Signal comes from the
+# Cloud Gaming PC agent's /status: the gpu-busy flag real jobs set
+# (Folding@home yields to it, so folding alone never reads busy), a
+# running game, or VRAM at/over the FAH watchdog's 1800 MiB busy line.
+PC_DEPENDENT={'birdid','cloud-gaming','fah','macos-vm','windows-vm'}
+def busy_reason(st):
+    if not st: return None
+    if st.get('running'): return 'game running on the PC'
+    if st.get('gpu_flag'): return 'GPU job running on the PC'
+    m=re.search(r'(\d+)\s*MiB\s*,\s*\d+\s*MiB',st.get('gpu') or '')
+    if m and int(m.group(1))>=1800: return 'GPU memory in use on the PC'
+    return None
+def pc_status(h):
+    # The NUC cannot resolve MagicDNS names itself, and Tailscale Serve
+    # routes by SNI/Host, so connect to the PC's tailnet IP while
+    # presenting its MagicDNS name (same trick as curl --resolve).
+    if not h.get('pc_ip'): return None
+    try:
+        ctx=ssl._create_unverified_context()
+        raw=socket.create_connection((h['pc_ip'],8491),timeout=4)
+        tls=ctx.wrap_socket(raw,server_hostname=h.get('pc','freehpgamer'))
+        conn=http.client.HTTPConnection(h.get('pc','freehpgamer'),8491,timeout=4)
+        conn.sock=tls
+        conn.request('GET','/status',headers={'User-Agent':'service-launcher'})
+        r=conn.getresponse(); body=r.read(); conn.close()
+        if r.status!=200: return None
+        st=json.loads(body)
+        return {'awake':True,'busy':bool(busy_reason(st)),
+                'reason':busy_reason(st),'gpu':st.get('gpu')}
+    except Exception:
+        return None
 def services():
     if time.time()-cache['t']<30 and cache['data']: return cache['data']
-    reg=json.loads((ROOT/'registry.json').read_text()); h=hosts(); results={}
+    reg=json.loads((ROOT/'registry.json').read_text()); h=hosts(); results={}; pcbox={}
+    pct=threading.Thread(target=lambda:pcbox.update(pc=pc_status(h)),daemon=True); pct.start()
     def one(s):
         url=service_url(s,h)
         results[s['id']]={k:v for k,v in s.items() if k!='health'} | {'url':url,'online':check(health_url(s,h,url))}
@@ -50,18 +91,25 @@ def services():
     # services...". Anything not answered by the deadline counts offline.
     deadline=time.time()+6
     for t in ts: t.join(max(0,deadline-time.time()))
+    pct.join(max(0,deadline-time.time())); pc=pcbox.get('pc')
     out=[]
     for s in reg['services']:
         if s['id'] in results: out.append(results[s['id']])
         else:
             url=service_url(s,h)
             out.append({k:v for k,v in s.items() if k!='health'} | {'url':url,'online':False})
-    cache.update(t=time.time(),data=out); return out
+    for s in out:
+        # state: online | busy | offline. online stays True for busy so
+        # the card still opens; only offline blocks with start help.
+        s['state']='offline' if not s['online'] else (
+            'busy' if pc and pc['busy'] and s['id'] in PC_DEPENDENT else 'online')
+        if s['state']=='busy': s['busyReason']=pc['reason']
+    cache.update(t=time.time(),data=out,pc=pc); return out
 class H(SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(PUB),**k)
     def do_GET(self):
         if self.path=='/api/services':
-            body=json.dumps({'services':services(),'checked':cache['t']}).encode()
+            body=json.dumps({'services':services(),'checked':cache['t'],'pc':cache.get('pc')}).encode()
             self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
         if self.path=='/': self.path='/index.html'
         super().do_GET()
