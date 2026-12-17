@@ -212,19 +212,6 @@
    "type": "Fun"
   },
   {
-   "desc": "macOS 26 VM on FREEHPGAMER, touch-streamed",
-   "health": "http://127.0.0.1:8494/api/health",
-   "host": "nuc",
-   "icon": "🍎",
-   "id": "macos-vm",
-   "name": "macOS VM",
-   "origin": "NUC + FREEHPGAMER",
-   "path": "/?vm=macos&autoconnect=1",
-   "port": 8494,
-   "start": "On the NUC: sudo rc-service vm-stream restart; the VM itself runs on FREEHPGAMER",
-   "type": "VM"
-  },
-  {
    "desc": "Stream the ONEFIVE library, no phone copies",
    "health": "http://127.0.0.1:8116/api/stats",
    "host": "nuc",

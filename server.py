@@ -51,7 +51,7 @@ def service_url(s,h):
 # Cloud Gaming PC agent's /status: the gpu-busy flag real jobs set
 # (Folding@home yields to it, so folding alone never reads busy), a
 # running game, or VRAM at/over the FAH watchdog's 1800 MiB busy line.
-PC_DEPENDENT={'birdid','cloud-gaming','fah','macos-vm','windows-vm'}
+PC_DEPENDENT={'birdid','cloud-gaming','fah','windows-vm'}
 def busy_reason(st):
     if not st: return None
     if st.get('running'): return 'game running on the PC'
