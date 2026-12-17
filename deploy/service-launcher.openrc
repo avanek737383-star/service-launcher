@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+name="service-launcher"
+description="Service Launcher hub"
+command="/usr/bin/python3"
+command_args="-u /home/avanek/service-launcher/server.py"
+command_user="avanek:avanek"
+directory="/home/avanek/service-launcher"
+supervisor="supervise-daemon"
+respawn_delay=5
+respawn_max=10
+respawn_period=60
+output_log="/home/avanek/service-launcher/server.log"
+error_log="/home/avanek/service-launcher/server-error.log"
+depend() { need net; }
