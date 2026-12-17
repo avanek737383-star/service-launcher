@@ -95,6 +95,18 @@
    "type": "Fun"
   },
   {
+   "desc": "Heading dial + calibration",
+   "health": "http://127.0.0.1:8131/healthz",
+   "host": "nuc",
+   "icon": "🧭",
+   "id": "compass",
+   "name": "Compass",
+   "origin": "NUC",
+   "port": 8497,
+   "start": "On the NUC check compass service.",
+   "type": "Tools"
+  },
+  {
    "desc": "Heads-up charades, unlimited custom decks",
    "health": "http://127.0.0.1:8495/api/health",
    "host": "nuc",

@@ -123,7 +123,7 @@ assert html.count("showToast('Screen Awake")==2  # toggle only, not visibilitych
 # still tappable (online stays True); red stays offline-only. Signal:
 # PC agent gpu-busy flag / running game, so
 # Folding@home filler alone never reads busy.
-assert len(r['services'])==36  # macOS VM card removed Dec 16, 2026 (VM deleted)
+assert len(r["services"])==37  # Compass added Dec 17, 2026
 assert server.busy_reason({'gpu_flag':True,'gpu':'g, 2 %, 460 MiB, 4096 MiB'})
 assert server.busy_reason({'running':{'system':'cemu'}})
 # v1.0.24 (Andrew, Dec 16 10:21 PM): VRAM alone is NOT busy - resident
