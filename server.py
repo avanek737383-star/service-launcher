@@ -12,7 +12,10 @@ def hosts():
         ips=[ip for ip in d['Self'].get('TailscaleIPs',[]) if ':' not in ip]
         if ips: h['nuc_ip']=ips[0]
         for p in d.get('Peer',{}).values():
-            if 'Macsimal' in p.get('HostName',''): h['mac']=p['DNSName'].rstrip('.')
+            if 'Macsimal' in p.get('HostName',''):
+                h['mac']=p['DNSName'].rstrip('.')
+                ips=[ip for ip in p.get('TailscaleIPs',[]) if ':' not in ip]
+                if ips: h['mac_ip']=ips[0]
             if p.get('HostName','').upper()=='FREEHPGAMER':
                 h['pc']=p['DNSName'].rstrip('.')
                 ips=[ip for ip in p.get('TailscaleIPs',[]) if ':' not in ip]
@@ -26,6 +29,24 @@ def check(url):
         with urllib.request.urlopen(req,timeout=4,context=ctx) as r: return r.status<500
     except Exception as e:
         return getattr(e,'code',0) not in (0,) and getattr(e,'code',999)<500
+def check_sni(ip,hostname,port,path='/'):
+    # NUC DNS resolves MagicDNS names to a public IPv6 (not tailnet),
+    # so plain https://<mac>:10000 dies SSL EOF even while dashboard
+    # runs (Andrew Dec 17). Connect tailnet IP, present MagicDNS SNI
+    # (Tailscale Serve routes by SNI) - same trick as pc_status.
+    try:
+        ctx=ssl._create_unverified_context()
+        raw=socket.create_connection((ip,port),timeout=4)
+        tls=ctx.wrap_socket(raw,server_hostname=hostname)
+        conn=http.client.HTTPConnection(hostname,port,timeout=4); conn.sock=tls
+        conn.request('GET',path,headers={'User-Agent':'service-launcher'})
+        r=conn.getresponse(); r.read(); conn.close(); return r.status<500
+    except Exception:
+        return False
+def check_service(s,h,url):
+    if s.get('host')=='mac' and h.get('mac_ip') and not s.get('health'):
+        return check_sni(h['mac_ip'],h['mac'],s['port'],s.get('path','/'))
+    return check(health_url(s,h,url))
 def health_url(s,h,url):
     # Printer/router relay binds the NUC Tailscale IP directly (not Tailscale
     # Serve), and the NUC cannot reach its own MagicDNS name for those ports:
@@ -97,7 +118,7 @@ def services():
     pct=threading.Thread(target=lambda:pcbox.update(pc=pc_status(h)),daemon=True); pct.start()
     def one(s):
         url=service_url(s,h)
-        results[s['id']]={k:v for k,v in s.items() if k!='health'} | {'url':url,'online':check(health_url(s,h,url))}
+        results[s['id']]={k:v for k,v in s.items() if k!='health'} | {'url':url,'online':check_service(s,h,url)}
     ts=[threading.Thread(target=one,args=(s,),daemon=True) for s in reg['services']]
     [t.start() for t in ts]
     # Hard deadline: dead Mac ports can take ~16s to fail despite the 4s
