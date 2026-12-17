@@ -104,18 +104,18 @@ gridEl.innerHTML=all.filter(s=>filter=='All'||s.type==filter).map(s=>`<div class
 // and injects a watcher that postMessages readySignal:'content' only
 // once real EWS content is on screen and stable; the printer is slow
 // (~1s per request), so its ease is slower and its timeout is 90s.
-let loadGen=0,loadTimer=null,frameLoaded=false,loadDone=false;
+let loadGen=0,loadTimer=null,frameLoaded=false,loadDone=false,reportedPct=null;
 function setLoadPct(p){loadPctEl.textContent=Math.floor(p)+'%';loadBarEl.style.width=p+'%'}
 function startLoading(s){let gen=++loadGen;clearInterval(loadTimer);
-frameLoaded=false;loadDone=false;
+frameLoaded=false;loadDone=false;reportedPct=null;
 loadIconEl.textContent=s.icon||'🚀';loadNameEl.textContent='Loading '+s.name+'…';
-loadNoteEl.textContent=s.readySignal=='password'?'Waiting for the password field…':
+loadNoteEl.textContent=s.readySignal=='password'?'Waiting for the password field…':s.readySignal=='library'?'Loading your library…':
 s.readySignal?'Waiting for the page to finish building…':'';
 setLoadPct(0);loadOverlayEl.style.display='flex';
 frameEl.inert=true;frameEl.setAttribute('aria-hidden','true');
 let t0=Date.now(),tau=s.readySignal=='content'?10:s.readySignal?6:3.5;
 loadTimer=setInterval(()=>{if(gen!==loadGen||loadDone)return;let el=(Date.now()-t0)/1000;
-setLoadPct(Math.min(99,100*(1-Math.exp(-el/tau))));
+if(reportedPct===null)setLoadPct(Math.min(99,100*(1-Math.exp(-el/tau))));
 if(s.readySignal&&el>(s.readyTimeout||30)){finishLoading(gen,true);return}
 if(el>20)loadNoteEl.textContent=s.readySignal=='password'?
 'Still waiting for the password field — tap ✕ to go back.':
@@ -142,7 +142,15 @@ if(e.source!==frameEl.contentWindow)return;
 let origin='';try{origin=new URL(current.url).origin}catch(err){}
 if(origin&&e.origin!==origin)return;
 let d=e.data;
-if(!d||d.type!=='launcher-service-ready'||d.service!==current.id||d.ready!==current.readySignal)return;
+if(!d||d.service!==current.id)return;
+// One-loader services (Jukebox v1.2.76) report real boot stages;
+// the overlay percent holds at each reported stage instead of
+// easing on its own, and 100% still waits for the ready signal.
+if(d.type==='launcher-service-progress'){
+reportedPct=Math.max(reportedPct||0,Math.min(99,Number(d.pct)||0));
+setLoadPct(reportedPct);
+if(d.label)loadNoteEl.textContent=d.label;return}
+if(d.type!=='launcher-service-ready'||d.ready!==current.readySignal)return;
 finishLoading(loadGen)});
 function openSvc(id){let s=all.find(x=>x.id==id);if(!s||s.state=='busy')return;current=s;if(!s.online){dtitleEl.textContent=s.name+' is offline';dbodyEl.textContent=s.start;dlgEl.showModal();return}
 lockHubScroll();viewerEl.style.display='block';startLoading(s);frameEl.src=s.url;

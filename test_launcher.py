@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v18' in sw and 'launcher-v17' not in sw
+assert 'launcher-v19' in sw and 'launcher-v18' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'birdid','cloud-gaming','fah','windows-vm'}==server.PC_DEPENDENT
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v18' in sw and 'launcher-v17' not in sw
+assert 'launcher-v19' in sw and 'launcher-v18' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -175,3 +175,11 @@ assert server.busy_reason({'gpu_flag':True},'cloud-gaming')
 assert server.busy_reason({'running':'cemu/mk8'},'cloud-gaming') is None
 assert 'tap to resume' in html and 's.running' in html
 print('resume ok')
+
+# v1.0.29: one truthful loader for Jukebox -- registry readySignal
+# 'library' holds overlay past iframe load; progress messages set
+# the percent to real reported stages (no fake ease past them).
+juke=next(s for s in r['services'] if s['id']=='jukebox')
+assert juke.get('readySignal')=='library'
+assert 'launcher-service-progress' in html and 'reportedPct' in html
+assert "if(reportedPct===null)setLoadPct" in html
