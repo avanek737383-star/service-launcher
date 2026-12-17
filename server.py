@@ -56,8 +56,18 @@ def service_url(s,h):
 # working. The FAH watchdog on the PC keeps its own VRAM>1800 pause
 # line - separate code, unchanged.
 PC_DEPENDENT={'birdid','cloud-gaming','fah','windows-vm'}
-def busy_reason(st):
+def busy_reason(st,service_id=None):
     if not st: return None
+    # v1.0.26 (Andrew, Dec 17): a running Cloud Gaming session is
+    # Andrew's own - it set the gpu-busy flag itself on launch, so
+    # Busy hazed the Cloud Gaming card and blocked re-entering the
+    # very session that was running (Android, 11:17 AM). That card
+    # is a resume door, never busy while its session runs. The
+    # other PC-dependent cards stay busy (GPU owned by the
+    # session), and a flag with NO running session (Christmas
+    # movie Pass 3 / another GPU job) still busies every
+    # PC-dependent card, Cloud Gaming included.
+    if service_id=='cloud-gaming' and st.get('running'): return None
     if st.get('running'): return 'game running on the PC'
     if st.get('gpu_flag'): return 'GPU job running on the PC'
     return None
@@ -77,7 +87,8 @@ def pc_status(h):
         if r.status!=200: return None
         st=json.loads(body)
         return {'awake':True,'busy':bool(busy_reason(st)),
-                'reason':busy_reason(st),'gpu':st.get('gpu')}
+                'reason':busy_reason(st),'gpu':st.get('gpu'),
+                'running':st.get('running'),'gpu_flag':bool(st.get('gpu_flag'))}
     except Exception:
         return None
 def services():
@@ -105,9 +116,11 @@ def services():
         # state: online | busy | offline. online stays True for busy
         # (the PC is awake/reachable); the hub hazes busy cards and
         # blocks opening them, offline blocks with start help.
-        s['state']='offline' if not s['online'] else (
-            'busy' if pc and pc['busy'] and s['id'] in PC_DEPENDENT else 'online')
-        if s['state']=='busy': s['busyReason']=pc['reason']
+        reason=busy_reason(pc,s['id']) if pc and s['id'] in PC_DEPENDENT else None
+        s['state']='offline' if not s['online'] else ('busy' if reason else 'online')
+        if s['state']=='busy': s['busyReason']=reason
+        if s['id']=='cloud-gaming' and pc and pc.get('running'):
+            s['running']=pc['running']
     cache.update(t=time.time(),data=out,pc=pc); return out
 class H(SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(PUB),**k)

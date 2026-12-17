@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v17' in sw and 'launcher-v16' not in sw
+assert 'launcher-v18' in sw and 'launcher-v17' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'birdid','cloud-gaming','fah','windows-vm'}==server.PC_DEPENDENT
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v17' in sw and 'launcher-v16' not in sw
+assert 'launcher-v18' in sw and 'launcher-v17' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -164,3 +164,14 @@ assert len(_pq) == 1 and _pq[0]['port'] == 8496 and _pq[0]['type'] == 'Fun'
 assert _pq[0]['health'].endswith(':8496/api/health')
 assert _pq[0]['name'] == 'Podcast Queue' and _pq[0]['host'] == 'nuc'
 print('podcast queue card ok')
+
+# v1.0.26: own running session is a resume door, not Busy (Andrew,
+# Dec 17: Android session running, Cloud Gaming card hazed Busy and
+# unclickable - the session set the flag itself). Other PC cards
+# stay busy; flag with no session (Pass 3) busies Cloud Gaming too.
+assert server.busy_reason({'running':'android/android16','gpu_flag':True},'cloud-gaming') is None
+assert server.busy_reason({'running':'android/android16','gpu_flag':True},'birdid')
+assert server.busy_reason({'gpu_flag':True},'cloud-gaming')
+assert server.busy_reason({'running':'cemu/mk8'},'cloud-gaming') is None
+assert 'tap to resume' in html and 's.running' in html
+print('resume ok')
