@@ -28,7 +28,7 @@ assert 'aria-pressed' in html and 'wakeState' in html
 # eases to 99%, 100% only on iframe load, taps blocked (inert + overlay),
 # X/wake stay above it (z-index 11 > overlay 5)
 assert 'id="loadOverlay"' in html and 'id="loadPct"' in html and 'id="loadBar"' in html
-assert 'startLoading(s);frameEl.src=s.url' in html  # overlay up before navigation
+assert 'startLoading(s);frameEl.src=freshUrl(s.url)' in html  # overlay up before navigation
 assert "frameEl.addEventListener('load'" in html and 'finishLoading(loadGen)' in html
 assert 'Math.min(99,' in html and 'setLoadPct(100)' in html
 assert 'frameEl.inert=true' in html and 'frameEl.inert=false' in html
@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v19' in sw and 'launcher-v18' not in sw
+assert 'launcher-v20' in sw and 'launcher-v19' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'birdid','cloud-gaming','fah','windows-vm'}==server.PC_DEPENDENT
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v19' in sw and 'launcher-v18' not in sw
+assert 'launcher-v20' in sw and 'launcher-v19' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -183,3 +183,9 @@ juke=next(s for s in r['services'] if s['id']=='jukebox')
 assert juke.get('readySignal')=='library'
 assert 'launcher-service-progress' in html and 'reportedPct' in html
 assert "if(reportedPct===null)setLoadPct" in html
+
+# v1.0.30: cache strategy -- no stale UI after updates, no Safari clear
+assert 'function freshUrl(u)' in html and "_fresh" in html and ".ts.net" in html
+assert "updateViaCache:'none'" in html
+assert "cache:'no-cache'" in sw
+assert 'no-cache, must-revalidate' in pathlib.Path('server.py').read_text()

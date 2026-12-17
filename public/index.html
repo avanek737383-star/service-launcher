@@ -152,8 +152,17 @@ setLoadPct(reportedPct);
 if(d.label)loadNoteEl.textContent=d.label;return}
 if(d.type!=='launcher-service-ready'||d.ready!==current.readySignal)return;
 finishLoading(loadGen)});
+// Cache-bust every service open (Andrew Dec 17: Speed Check kept its
+// pre-update UI after reopening the launcher). Service pages served
+// with only Last-Modified get heuristically cached by iOS Safari and
+// reopened without revalidation; a per-open query makes each open a
+// fresh URL Safari has never cached, so updates show immediately --
+// no clearing cache/cookies, ever. Pages are tiny tailnet HTML, so
+// skipping the cache costs nothing. Existing query/hash preserved;
+// external sites (FAH) left untouched.
+function freshUrl(u){try{let x=new URL(u);if(!x.hostname.endsWith('.ts.net'))return u;x.searchParams.set('_fresh',Date.now());return x.href}catch(e){return u}}
 function openSvc(id){let s=all.find(x=>x.id==id);if(!s||s.state=='busy')return;current=s;if(!s.online){dtitleEl.textContent=s.name+' is offline';dbodyEl.textContent=s.start;dlgEl.showModal();return}
-lockHubScroll();viewerEl.style.display='block';startLoading(s);frameEl.src=s.url;
+lockHubScroll();viewerEl.style.display='block';startLoading(s);frameEl.src=freshUrl(s.url);
 try{history.pushState({launcherViewer:s.id},'','#'+s.id)}catch(e){}}
 function closeViewer(fromPop){if(viewerEl.style.display!='block')return;loadGen++;clearInterval(loadTimer);
 loadOverlayEl.style.display='none';frameEl.inert=false;frameEl.removeAttribute('aria-hidden');
@@ -205,6 +214,6 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 syncWake();
 $('dlgClose').addEventListener('click',()=>dlgEl.close());
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeViewer(false)});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});
 load();setInterval(load,60000);
 </script></body></html>

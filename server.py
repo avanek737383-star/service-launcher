@@ -145,6 +145,15 @@ def services():
     cache.update(t=time.time(),data=out,pc=pc); return out
 class H(SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(PUB),**k)
+    def end_headers(self):
+        # Cache strategy (Andrew Dec 17): bare Last-Modified lets iOS
+        # Safari heuristically cache the shell/sw.js and serve stale
+        # UI after updates. no-cache = always revalidate (304 when
+        # unchanged), so hub + service-worker updates land next open
+        # with no Safari cache clear. sw.js especially: an HTTP-cached
+        # worker script delays every future SW update.
+        self.send_header('Cache-Control','no-cache, must-revalidate')
+        super().end_headers()
     def do_GET(self):
         if self.path=='/api/services':
             body=json.dumps({'services':services(),'checked':cache['t'],'pc':cache.get('pc')}).encode()
