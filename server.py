@@ -49,15 +49,17 @@ def service_url(s,h):
 # working", hazed and unclickable like offline (Andrew, Dec 16).
 # Signal comes from the
 # Cloud Gaming PC agent's /status: the gpu-busy flag real jobs set
-# (Folding@home yields to it, so folding alone never reads busy), a
-# running game, or VRAM at/over the FAH watchdog's 1800 MiB busy line.
+# (Folding@home yields to it, so folding alone never reads busy) or a
+# running game. NOT VRAM level (Andrew, Dec 16 10:21 PM): resident
+# idle models (Bionic Llama, portfolio-vision) hold >1800 MiB at 0%
+# GPU and hazed Cloud Gaming/Bird ID unclickable while nothing was
+# working. The FAH watchdog on the PC keeps its own VRAM>1800 pause
+# line - separate code, unchanged.
 PC_DEPENDENT={'birdid','cloud-gaming','fah','windows-vm'}
 def busy_reason(st):
     if not st: return None
     if st.get('running'): return 'game running on the PC'
     if st.get('gpu_flag'): return 'GPU job running on the PC'
-    m=re.search(r'(\d+)\s*MiB\s*,\s*\d+\s*MiB',st.get('gpu') or '')
-    if m and int(m.group(1))>=1800: return 'GPU memory in use on the PC'
     return None
 def pc_status(h):
     # The NUC cannot resolve MagicDNS names itself, and Tailscale Serve
