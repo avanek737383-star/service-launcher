@@ -33,6 +33,11 @@ body.viewer-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;oversc
 #loadTrack{width:min(320px,80vw);height:10px;border-radius:999px;background:#8884;overflow:hidden}
 #loadBar{height:100%;width:0%;border-radius:999px;background:var(--acc);transition:width .15s linear}
 #loadNote{color:var(--mut);font-size:14px;min-height:20px;max-width:340px}
+/* Service-requested overlay hide (v1.0.34, Andrew Dec 17, 2026):
+   Jukebox expanded player swaps the launcher X for its own exit X
+   (returns to its list view); Awake/X hide while expanded and
+   return on exit, open, or close -- never stuck hidden. */
+#viewer.overlay-hidden #closeBtn,#viewer.overlay-hidden .wakeBtn{display:none}
 #closeBtn{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:12px;z-index:11;width:52px;height:52px;touch-action:manipulation;cursor:pointer;border-radius:50%;border:0;background:#111c;color:#fff;font-size:24px}
 #viewer .wakeBtn{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:76px;z-index:11}
 .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
@@ -162,7 +167,7 @@ finishLoading(loadGen)});
 // skipping the cache costs nothing. Existing query/hash preserved;
 // external sites (FAH) left untouched.
 function freshUrl(u){try{let x=new URL(u);if(!x.hostname.endsWith('.ts.net'))return u;x.searchParams.set('_fresh',Date.now());return x.href}catch(e){return u}}
-function openSvc(id){let s=all.find(x=>x.id==id);if(!s||s.state=='busy')return;current=s;if(!s.online){dtitleEl.textContent=s.name+' is offline';dbodyEl.textContent=s.start;dlgEl.showModal();return}
+function openSvc(id){let s=all.find(x=>x.id==id);if(!s||s.state=='busy')return;current=s;viewerEl.classList.remove('overlay-hidden');if(!s.online){dtitleEl.textContent=s.name+' is offline';dbodyEl.textContent=s.start;dlgEl.showModal();return}
 lockHubScroll();viewerEl.style.display='block';startLoading(s);frameEl.src=freshUrl(s.url);
 try{history.pushState({launcherViewer:s.id},'','#'+s.id)}catch(e){}}
 function teardownFrame(){
@@ -172,7 +177,7 @@ let fresh=frameEl.cloneNode(false);fresh.removeAttribute('src');
 fresh.inert=false;fresh.removeAttribute('aria-hidden');
 frameEl.replaceWith(fresh);frameEl=fresh;
 frameEl.addEventListener('load',onFrameLoad)}
-function closeViewer(fromPop){if(viewerEl.style.display!='block')return;loadGen++;clearInterval(loadTimer);
+function closeViewer(fromPop){if(viewerEl.style.display!='block')return;viewerEl.classList.remove('overlay-hidden');loadGen++;clearInterval(loadTimer);
 loadOverlayEl.style.display='none';
 viewerEl.style.display='none';teardownFrame();current=null;unlockHubScroll();
 if(!fromPop&&history.state&&history.state.launcherViewer){try{history.back()}catch(e){}}}
@@ -191,6 +196,17 @@ window.scrollTo(0,savedHubY)}
 ['touchmove','wheel'].forEach(ev=>viewerEl.addEventListener(ev,e=>{
 if(e.target!==frameEl)e.preventDefault()},{passive:false}));
 closeBtn.addEventListener('click',()=>closeViewer(false));
+// A service with its own expanded mode (Jukebox full player) can
+// hide the viewer Awake/X overlay and provide its own exit; it
+// must restore the overlay when it exits that mode. Validated to
+// the open service's frame, origin, and id, like ready signals.
+window.addEventListener('message',e=>{
+if(!current||e.source!==frameEl.contentWindow)return;
+let origin='';try{origin=new URL(current.url).origin}catch(err){}
+if(origin&&e.origin!==origin)return;
+let d=e.data;
+if(!d||d.type!=='launcher-overlay'||d.service!==current.id)return;
+viewerEl.classList.toggle('overlay-hidden',!!d.hidden)});
 // Back returns to the hub instead of leaving the launcher for the previous
 // tab/page: opening a service pushes a history entry, Back pops it and we
 // close the viewer in place.
