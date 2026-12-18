@@ -68,11 +68,11 @@ dialog{border:0;border-radius:18px;max-width:92vw;background:var(--card);color:v
 if(navigator.standalone)document.documentElement.classList.add('standalone');
 const $=id=>document.getElementById(id);
 const statusLine=$('statusLine'),filtersEl=$('filters'),gridEl=$('grid'),
-viewerEl=$('viewer'),frameEl=$('svcFrame'),closeBtn=$('closeBtn'),
+viewerEl=$('viewer'),closeBtn=$('closeBtn'),
 loadOverlayEl=$('loadOverlay'),loadIconEl=$('loadIcon'),loadNameEl=$('loadName'),
 loadPctEl=$('loadPct'),loadBarEl=$('loadBar'),loadNoteEl=$('loadNote'),
 dlgEl=$('dlg'),dtitleEl=$('dtitle'),dbodyEl=$('dbody');
-let all=[],filter='All',current=null;
+let all=[],filter='All',current=null,frameEl=$('svcFrame');
 async function load(){try{let d=await(await fetch('api/services')).json();all=d.services;let busy=all.filter(s=>s.state=='busy').length;statusLine.textContent=all.filter(s=>s.online).length+' of '+all.length+' online'+(busy?' \u00b7 PC busy ('+(d.pc&&d.pc.reason||'working')+')':'')+' \u00b7 links update automatically';render()}catch(e){statusLine.textContent='Could not check services'}}
 function render(){let types=['All',...new Set(all.map(s=>s.type))].sort((a,b)=>a=='All'?-1:b=='All'?1:a.localeCompare(b));
 // Alphabetical by service name (Andrew, Dec 15): with 32 services the
@@ -131,11 +131,12 @@ loadNameEl.textContent=timedOut?
 current.name+' — showing what loaded':current.name+' loaded';
 setTimeout(()=>{if(gen===loadGen){loadOverlayEl.style.display='none';
 frameEl.inert=false;frameEl.removeAttribute('aria-hidden')}},timedOut?900:250)}
-frameEl.addEventListener('load',()=>{if(!current||viewerEl.style.display!='block')return;
+function onFrameLoad(){if(!current||viewerEl.style.display!='block')return;
 frameLoaded=true;
 // A readySignal service is not ready at load: keep the percentage
 // climbing behind the overlay until its ready message arrives.
-if(!current.readySignal)finishLoading(loadGen)});
+if(!current.readySignal)finishLoading(loadGen)}
+frameEl.addEventListener('load',onFrameLoad);
 window.addEventListener('message',e=>{
 if(!current||!current.readySignal||loadDone)return;
 if(e.source!==frameEl.contentWindow)return;
@@ -164,9 +165,16 @@ function freshUrl(u){try{let x=new URL(u);if(!x.hostname.endsWith('.ts.net'))ret
 function openSvc(id){let s=all.find(x=>x.id==id);if(!s||s.state=='busy')return;current=s;if(!s.online){dtitleEl.textContent=s.name+' is offline';dbodyEl.textContent=s.start;dlgEl.showModal();return}
 lockHubScroll();viewerEl.style.display='block';startLoading(s);frameEl.src=freshUrl(s.url);
 try{history.pushState({launcherViewer:s.id},'','#'+s.id)}catch(e){}}
+function teardownFrame(){
+try{let origin='*';try{origin=new URL(current.url).origin}catch(e){}
+frameEl.contentWindow.postMessage({type:'launcher-service-exit',service:current&&current.id},origin)}catch(e){}
+let fresh=frameEl.cloneNode(false);fresh.removeAttribute('src');
+fresh.inert=false;fresh.removeAttribute('aria-hidden');
+frameEl.replaceWith(fresh);frameEl=fresh;
+frameEl.addEventListener('load',onFrameLoad)}
 function closeViewer(fromPop){if(viewerEl.style.display!='block')return;loadGen++;clearInterval(loadTimer);
-loadOverlayEl.style.display='none';frameEl.inert=false;frameEl.removeAttribute('aria-hidden');
-viewerEl.style.display='none';frameEl.src='about:blank';current=null;unlockHubScroll();
+loadOverlayEl.style.display='none';
+viewerEl.style.display='none';teardownFrame();current=null;unlockHubScroll();
 if(!fromPop&&history.state&&history.state.launcherViewer){try{history.back()}catch(e){}}}
 // Scroll lock: freeze the hub at its current offset while a service is
 // open, restore it exactly on close. Touch/wheel gestures that land on the

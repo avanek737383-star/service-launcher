@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v22' in sw and 'launcher-v21' not in sw
+assert 'launcher-v23' in sw and 'launcher-v22' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'birdid','cloud-gaming','fah','windows-vm'}==server.PC_DEPENDENT
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v22' in sw and 'launcher-v21' not in sw
+assert 'launcher-v23' in sw and 'launcher-v22' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -192,3 +192,12 @@ assert 'no-cache, must-revalidate' in pathlib.Path('server.py').read_text()
 
 # v1.0.31: centered Got it
 assert "dialog button{display:block;margin:14px auto 0" in open("public/index.html").read()
+
+# v1.0.33: exit teardown destroys the iframe (cancels pending
+# getUserMedia prompt artifact on hub home, Decibel Dec 17)
+assert 'function teardownFrame()' in html
+assert "type:'launcher-service-exit'" in html
+assert 'frameEl.replaceWith(fresh);frameEl=fresh' in html
+assert "frameEl.src='about:blank'" not in html
+assert 'teardownFrame();current=null;unlockHubScroll()' in html
+print('teardown ok')
