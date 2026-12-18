@@ -362,7 +362,7 @@
    "desc": "Speed test, no ads",
    "health": "http://127.0.0.1:8115/api/health",
    "host": "nuc",
-   "icon": "\ud83d\ude80",
+   "icon": "\ud83d\udedc",
    "id": "speedcheck",
    "name": "Speed Check",
    "origin": "NUC",
