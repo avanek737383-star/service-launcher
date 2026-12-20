@@ -332,6 +332,8 @@
    "name": "Satellite Tracker 3D",
    "origin": "NUC",
    "port": 8450,
+   "readySignal": "globe",
+   "readyTimeout": 60,
    "start": "On the NUC check sattrack service.",
    "type": "Explore"
   },

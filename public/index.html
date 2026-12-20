@@ -114,7 +114,7 @@ function setLoadPct(p){loadPctEl.textContent=Math.floor(p)+'%';loadBarEl.style.w
 function startLoading(s){let gen=++loadGen;clearInterval(loadTimer);
 frameLoaded=false;loadDone=false;reportedPct=null;
 loadIconEl.textContent=s.icon||'🚀';loadNameEl.textContent='Loading '+s.name+'…';
-loadNoteEl.textContent=s.readySignal=='password'?'Waiting for the password field…':s.readySignal=='library'?'Loading your library…':
+loadNoteEl.textContent=s.readySignal=='password'?'Waiting for the password field…':s.readySignal=='library'?'Loading your library…':s.readySignal=='globe'?'Loading satellites and terrain…':
 s.readySignal?'Waiting for the page to finish building…':'';
 setLoadPct(0);loadOverlayEl.style.display='flex';
 frameEl.inert=true;frameEl.setAttribute('aria-hidden','true');
@@ -149,7 +149,7 @@ let origin='';try{origin=new URL(current.url).origin}catch(err){}
 if(origin&&e.origin!==origin)return;
 let d=e.data;
 if(!d||d.service!==current.id)return;
-// One-loader services (Jukebox v1.2.76) report real boot stages;
+// One-loader services (Jukebox v1.2.76, SatTrack v1.5.0) report real stages;
 // the overlay percent holds at each reported stage instead of
 // easing on its own, and 100% still waits for the ready signal.
 if(d.type==='launcher-service-progress'){
