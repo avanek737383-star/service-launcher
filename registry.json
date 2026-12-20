@@ -419,6 +419,18 @@
    "type": "Tools"
   },
   {
+   "desc": "Mic level to screen light; brighter is louder",
+   "health": "http://127.0.0.1:8132/healthz",
+   "host": "nuc",
+   "icon": "\ud83d\udd26",
+   "id": "volume-flashlight",
+   "name": "Volume Flashlight",
+   "origin": "NUC",
+   "port": 8498,
+   "start": "On the NUC: sudo rc-service volume-flashlight restart",
+   "type": "Tools"
+  },
+  {
    "desc": "One-tap stay-awake page",
    "health": "http://127.0.0.1:8114/",
    "host": "nuc",
