@@ -12,6 +12,18 @@
    "type": "AI"
   },
   {
+   "desc": "Search, download and auto-sort files across ONEFIVE + ONETB",
+   "health": "http://100.92.243.96:8517/api/stats",
+   "host": "dan",
+   "icon": "🗂️",
+   "id": "ai-file-indexer",
+   "name": "AI File Indexer",
+   "origin": "Dan PC",
+   "port": 8517,
+   "start": "On Dan PC: systemctl --user restart ai-file-indexer",
+   "type": "Tools"
+  },
+  {
    "desc": "Song generator",
    "host": "mac",
    "icon": "🎼",

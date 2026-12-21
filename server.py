@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT=Path(__file__).parent; PUB=ROOT/'public'
 cache={'t':0,'data':None,'pc':None}
 def hosts():
-    h={'nuc':'nucwol3-ssd.taile72a68.ts.net','mac':'the-macsimal-computing-experience-2.taile72a68.ts.net'}
+    h={'nuc':'nucwol3-ssd.taile72a68.ts.net','mac':'the-macsimal-computing-experience-2.taile72a68.ts.net','dan':'fedora.taile72a68.ts.net'}
     try:
         d=json.loads(subprocess.check_output(['tailscale','status','--json'],timeout=5))
         h['nuc']=d['Self']['DNSName'].rstrip('.')
@@ -16,6 +16,10 @@ def hosts():
                 h['mac']=p['DNSName'].rstrip('.')
                 ips=[ip for ip in p.get('TailscaleIPs',[]) if ':' not in ip]
                 if ips: h['mac_ip']=ips[0]
+            if p.get('HostName','')=='fedora':
+                h['dan']=p['DNSName'].rstrip('.')
+                ips=[ip for ip in p.get('TailscaleIPs',[]) if ':' not in ip]
+                if ips: h['dan_ip']=ips[0]
             if p.get('HostName','').upper()=='FREEHPGAMER':
                 h['pc']=p['DNSName'].rstrip('.')
                 ips=[ip for ip in p.get('TailscaleIPs',[]) if ':' not in ip]
