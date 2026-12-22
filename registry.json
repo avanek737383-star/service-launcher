@@ -35,6 +35,20 @@
    "type": "AI"
   },
   {
+   "desc": "Paste a number, fly to its area code",
+   "health": "http://127.0.0.1:8135/healthz",
+   "host": "nuc",
+   "icon": "☎️",
+   "id": "area-code-finder",
+   "name": "Area Code Finder",
+   "origin": "NUC",
+   "port": 8501,
+   "readySignal": "globe",
+   "readyTimeout": 60,
+   "start": "On the NUC: sudo rc-service area-code-finder restart",
+   "type": "Explore"
+  },
+  {
    "desc": "Study Reader",
    "health": "http://127.0.0.1:8092/",
    "host": "nuc",
