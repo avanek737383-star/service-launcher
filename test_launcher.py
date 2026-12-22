@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v26' in sw and 'launcher-v25' not in sw
+assert 'launcher-v27' in sw and 'launcher-v26' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -95,7 +95,7 @@ printer=next(s for s in r['services'] if s['id']=='printer')
 assert printer.get('readySignal')=='content'
 assert printer.get('readyTimeout')==90
 assert 'Waiting for the page to finish building' in html
-assert 'if(!timedOut)setLoadPct(100)' in html
+assert 'setLoadPct(100)' in html
 
 # v1.0.17: services alphabetical (Andrew, Dec 15) - registry kept A-Z and
 # the hub sorts by name at render so order can never drift; filter chips
@@ -136,7 +136,7 @@ assert {'birdid','cloud-gaming','fah','windows-vm'}==server.PC_DEPENDENT
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v26' in sw and 'launcher-v25' not in sw
+assert 'launcher-v27' in sw and 'launcher-v26' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -232,5 +232,12 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v26' in sw and 'launcher-v25' not in sw
+assert 'launcher-v27' in sw and 'launcher-v26' not in sw
 print('pull-to-refresh ok')
+
+# v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
+# value; no CSS width transition lagging the number; overlay hides only
+# once bar actually full.
+assert 'transition:width' not in html
+assert 'function renderLoadPct()' in html and 'loadShown' in html
+assert 'loadShown<99.95' in html

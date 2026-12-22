@@ -31,7 +31,7 @@ body.viewer-open{position:fixed;left:0;right:0;width:100%;overflow:hidden;oversc
 #loadName{font-size:20px;font-weight:700}
 #loadPct{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}
 #loadTrack{width:min(320px,80vw);height:10px;border-radius:999px;background:#8884;overflow:hidden}
-#loadBar{height:100%;width:0%;border-radius:999px;background:var(--acc);transition:width .15s linear}
+#loadBar{height:100%;width:0%;border-radius:999px;background:var(--acc)}
 #loadNote{color:var(--mut);font-size:14px;min-height:20px;max-width:340px}
 /* Service-requested overlay hide (v1.0.34, Andrew Dec 17, 2026):
    Jukebox expanded player swaps the launcher X for its own exit X
@@ -157,14 +157,24 @@ gridEl.innerHTML=all.filter(s=>filter=='All'||s.type==filter).map(s=>`<div class
 // and injects a watcher that postMessages readySignal:'content' only
 // once real EWS content is on screen and stable; the printer is slow
 // (~1s per request), so its ease is slower and its timeout is 90s.
-let loadGen=0,loadTimer=null,frameLoaded=false,loadDone=false,reportedPct=null;
-function setLoadPct(p){loadPctEl.textContent=Math.floor(p)+'%';loadBarEl.style.width=p+'%'}
+let loadGen=0,loadTimer=null,frameLoaded=false,loadDone=false,reportedPct=null,loadShown=0,loadTarget=0,loadRaf=null;
+// v1.0.41 (Andrew Dec 22): % text and bar fill render from the SAME
+// animated value every frame - text used to jump to 100 while the
+// bar's CSS transition was still filling. 100% shows only when the
+// bar is actually full.
+function renderLoadPct(){loadPctEl.textContent=Math.floor(loadShown)+'%';loadBarEl.style.width=loadShown+'%'}
+function setLoadPct(p){loadTarget=Math.max(loadTarget,p)}
+function tickLoad(gen){if(gen!==loadGen)return;
+loadShown+=(loadTarget-loadShown)*.16;
+if(loadTarget-loadShown<.05)loadShown=loadTarget;
+renderLoadPct();
+if(!loadDone||loadShown<loadTarget)loadRaf=requestAnimationFrame(()=>tickLoad(gen))}
 function startLoading(s){let gen=++loadGen;clearInterval(loadTimer);
-frameLoaded=false;loadDone=false;reportedPct=null;
+frameLoaded=false;loadDone=false;reportedPct=null;loadShown=0;loadTarget=0;cancelAnimationFrame(loadRaf);
 loadIconEl.textContent=s.icon||'🚀';loadNameEl.textContent='Loading '+s.name+'…';
 loadNoteEl.textContent=s.readySignal=='password'?'Waiting for the password field…':s.readySignal=='library'?'Loading your library…':s.readySignal=='globe'?'Loading satellites and terrain…':
 s.readySignal?'Waiting for the page to finish building…':'';
-setLoadPct(0);loadOverlayEl.style.display='flex';
+renderLoadPct();loadOverlayEl.style.display='flex';loadRaf=requestAnimationFrame(()=>tickLoad(gen));
 frameEl.inert=true;frameEl.setAttribute('aria-hidden','true');
 let t0=Date.now(),tau=s.readySignal=='content'?10:s.readySignal?6:3.5;
 loadTimer=setInterval(()=>{if(gen!==loadGen||loadDone)return;let el=(Date.now()-t0)/1000;
@@ -179,11 +189,14 @@ function finishLoading(gen,timedOut){if(gen!==loadGen||!current||loadDone)return
 loadDone=true;clearInterval(loadTimer);
 // A timeout reveal is not "loaded": keep the percentage where it was
 // instead of claiming 100% for a page that never signalled ready.
-if(!timedOut)setLoadPct(100);
+if(!timedOut){setLoadPct(100);loadRaf=requestAnimationFrame(()=>tickLoad(gen))}
 loadNameEl.textContent=timedOut?
 current.name+' — showing what loaded':current.name+' loaded';
-setTimeout(()=>{if(gen===loadGen){loadOverlayEl.style.display='none';
-frameEl.inert=false;frameEl.removeAttribute('aria-hidden')}},timedOut?900:250)}
+const hide=()=>{if(gen!==loadGen)return;
+if(!timedOut&&loadShown<99.95){setTimeout(hide,40);return}
+loadOverlayEl.style.display='none';
+frameEl.inert=false;frameEl.removeAttribute('aria-hidden')};
+setTimeout(hide,timedOut?900:60)}
 function onFrameLoad(){if(!current||viewerEl.style.display!='block')return;
 frameLoaded=true;
 // A readySignal service is not ready at load: keep the percentage
