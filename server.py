@@ -3,7 +3,8 @@ import http.client, json, re, socket, ssl, subprocess, threading, time, urllib.r
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 ROOT=Path(__file__).parent; PUB=ROOT/'public'
-cache={'t':0,'data':None,'pc':None}
+cache={'t':0,'data':None,'pc':None,'refreshing':False}
+cache_lock=threading.Lock()
 def hosts():
     h={'nuc':'nucwol3-ssd.taile72a68.ts.net','mac':'the-macsimal-computing-experience-2.taile72a68.ts.net','dan':'fedora.taile72a68.ts.net'}
     try:
@@ -30,7 +31,7 @@ def check(url):
     try:
         ctx=ssl._create_unverified_context()
         req=urllib.request.Request(url,method='GET',headers={'User-Agent':'service-launcher'})
-        with urllib.request.urlopen(req,timeout=4,context=ctx) as r: return r.status<500
+        with urllib.request.urlopen(req,timeout=1.5,context=ctx) as r: return r.status<500
     except Exception as e:
         return getattr(e,'code',0) not in (0,) and getattr(e,'code',999)<500
 def check_sni(ip,hostname,port,path='/'):
@@ -40,9 +41,9 @@ def check_sni(ip,hostname,port,path='/'):
     # (Tailscale Serve routes by SNI) - same trick as pc_status.
     try:
         ctx=ssl._create_unverified_context()
-        raw=socket.create_connection((ip,port),timeout=4)
+        raw=socket.create_connection((ip,port),timeout=1.5)
         tls=ctx.wrap_socket(raw,server_hostname=hostname)
-        conn=http.client.HTTPConnection(hostname,port,timeout=4); conn.sock=tls
+        conn=http.client.HTTPConnection(hostname,port,timeout=1.5); conn.sock=tls
         conn.request('GET',path,headers={'User-Agent':'service-launcher'})
         r=conn.getresponse(); r.read(); conn.close(); return r.status<500
     except Exception:
@@ -103,9 +104,9 @@ def pc_status(h):
     if not h.get('pc_ip'): return None
     try:
         ctx=ssl._create_unverified_context()
-        raw=socket.create_connection((h['pc_ip'],8491),timeout=4)
+        raw=socket.create_connection((h['pc_ip'],8491),timeout=1.5)
         tls=ctx.wrap_socket(raw,server_hostname=h.get('pc','freehpgamer'))
-        conn=http.client.HTTPConnection(h.get('pc','freehpgamer'),8491,timeout=4)
+        conn=http.client.HTTPConnection(h.get('pc','freehpgamer'),8491,timeout=1.5)
         conn.sock=tls
         conn.request('GET','/status',headers={'User-Agent':'service-launcher'})
         r=conn.getresponse(); body=r.read(); conn.close()
@@ -116,8 +117,28 @@ def pc_status(h):
                 'running':st.get('running'),'gpu_flag':bool(st.get('gpu_flag'))}
     except Exception:
         return None
-def services():
-    if time.time()-cache['t']<30 and cache['data']: return cache['data']
+def services(force=False):
+    # v1.0.39 (Andrew Dec 22, on 5G): stale-while-revalidate. A cold
+    # check with the Mac offline burned ~4-6s and the phone fetch
+    # failed outright, leaving an empty hub. Now: fresh cache <15s
+    # returns as-is; older cache returns instantly while one
+    # background thread refreshes; only a truly cold start waits
+    # (2.5s deadline, 1.5s per-check timeouts). force=1 (pull-to-
+    # refresh) waits for a real recheck but still bounded.
+    age=time.time()-cache['t']
+    if cache['data'] and not force:
+        if age>=15:
+            with cache_lock:
+                if not cache['refreshing']:
+                    cache['refreshing']=True
+                    threading.Thread(target=_refresh_bg,daemon=True).start()
+        return cache['data']
+    return _refresh()
+def _refresh_bg():
+    try: _refresh()
+    finally:
+        with cache_lock: cache['refreshing']=False
+def _refresh():
     reg=json.loads((ROOT/'registry.json').read_text()); h=hosts(); results={}; pcbox={}
     pct=threading.Thread(target=lambda:pcbox.update(pc=pc_status(h)),daemon=True); pct.start()
     def one(s):
@@ -128,7 +149,7 @@ def services():
     # Hard deadline: dead Mac ports can take ~16s to fail despite the 4s
     # socket timeout (connect retries), which left the hub on "Checking
     # services...". Anything not answered by the deadline counts offline.
-    deadline=time.time()+6
+    deadline=time.time()+2.5
     for t in ts: t.join(max(0,deadline-time.time()))
     pct.join(max(0,deadline-time.time())); pc=pcbox.get('pc')
     out=[]
@@ -159,8 +180,9 @@ class H(SimpleHTTPRequestHandler):
         self.send_header('Cache-Control','no-cache, must-revalidate')
         super().end_headers()
     def do_GET(self):
-        if self.path=='/api/services':
-            body=json.dumps({'services':services(),'checked':cache['t'],'pc':cache.get('pc')}).encode()
+        if self.path.startswith('/api/services'):
+            force='force=1' in self.path
+            body=json.dumps({'services':services(force=force),'checked':cache['t'],'pc':cache.get('pc')}).encode()
             self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
         if self.path=='/': self.path='/index.html'
         super().do_GET()
