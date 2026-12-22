@@ -238,6 +238,18 @@
    "type": "Fun"
   },
   {
+   "desc": "Movies & shows from Dan PC",
+   "health": "http://100.92.243.96:8096/health",
+   "host": "dan",
+   "icon": "🪼",
+   "id": "jellyfin",
+   "name": "Jellyfin",
+   "origin": "Dan PC",
+   "port": 8522,
+   "start": "Always-on on Dan PC :8096 via Tailscale Serve :8522.",
+   "type": "Fun"
+  },
+  {
    "desc": "Relaxing koi",
    "health": "http://127.0.0.1:8110/",
    "host": "nuc",
@@ -285,6 +297,18 @@
    "origin": "NUC",
    "port": 8480,
    "start": "On the NUC: sudo rc-service package-tracker restart",
+   "type": "Tools"
+  },
+  {
+   "desc": "Password generator — always-on NUC",
+   "health": "http://127.0.0.1:8642/health",
+   "host": "nuc",
+   "icon": "🔐",
+   "id": "password-studio",
+   "name": "Password Studio",
+   "origin": "NUC",
+   "port": 8643,
+   "start": "Always-on on NUC (OpenRC password-studio). No start/stop needed.",
    "type": "Tools"
   },
   {
@@ -364,15 +388,16 @@
    "type": "Explore"
   },
   {
-   "desc": "Helen / Margaret dashboard",
-   "host": "mac",
+   "desc": "Helen / Margaret dashboard — always-on Dan PC, Llama 3.2 3B local",
+   "host": "dan",
    "icon": "🛡️",
    "id": "scam",
    "name": "Scam Defense Dashboard",
-   "origin": "Mac",
-   "port": 10000,
-   "start": "On the Mac: open MyApps → Scam Defense Dashboard launcher. Terminal window open = running.",
-   "type": "AI"
+   "origin": "Dan PC",
+   "port": 8520,
+   "start": "Always-on on Dan PC (systemd user service). No start/stop needed.",
+   "type": "AI",
+   "health": "http://100.92.243.96:8520/"
   },
   {
    "desc": "FlightRadar alt",
