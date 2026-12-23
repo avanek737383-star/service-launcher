@@ -73,6 +73,17 @@
    "type": "Explore"
   },
   {
+   "desc": "Monitor photo OCR log — always-on Dan PC",
+   "host": "dan",
+   "icon": "❤️",
+   "id": "blood-pressure",
+   "name": "Blood Pressure Tracker",
+   "origin": "Dan PC",
+   "port": 8521,
+   "start": "Always-on on Dan PC (systemd user service). No start/stop needed.",
+   "type": "Health"
+  },
+  {
    "desc": "Cell tower hunter",
    "health": "http://127.0.0.1:8099/",
    "host": "nuc",

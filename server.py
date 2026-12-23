@@ -51,6 +51,10 @@ def check_sni(ip,hostname,port,path='/'):
 def check_service(s,h,url):
     if s.get('host')=='mac' and h.get('mac_ip') and not s.get('health'):
         return check_sni(h['mac_ip'],h['mac'],s['port'],s.get('path','/'))
+    if s.get('host')=='dan' and h.get('dan_ip') and not s.get('health'):
+        # Dan loopback-bound services behind Tailscale Serve (Blood
+        # Pressure :8521): same SNI trick as the Mac.
+        return check_sni(h['dan_ip'],h['dan'],s['port'],s.get('path','/'))
     return check(health_url(s,h,url))
 def health_url(s,h,url):
     # Printer/router relay binds the NUC Tailscale IP directly (not Tailscale
