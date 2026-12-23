@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v27' in sw and 'launcher-v26' not in sw
+assert 'launcher-v28' in sw and 'launcher-v27' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -62,7 +62,7 @@ assert 'viewport-fit=cover' in html
 assert '#viewer{display:none;position:fixed;top:0;left:0;right:0;height:100dvh' in html
 assert '@media(display-mode:standalone),(display-mode:fullscreen){html,body{min-height:100vh}#viewer{height:100vh}}' in html
 assert "navigator.standalone" in html and "html.standalone #viewer{height:100vh}" in html
-assert 'html{background:var(--bg)}' in html and 'background:#fff' not in html
+assert 'html{background:var(--bg);overscroll-behavior-y:none}' in html and 'background:#fff' not in html
 assert 'calc(30px + env(safe-area-inset-bottom))' in html
 
 # v1.0.14: the launcher must not list itself as a service inside itself
@@ -136,7 +136,7 @@ assert {'birdid','cloud-gaming','fah','windows-vm'}==server.PC_DEPENDENT
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v27' in sw and 'launcher-v26' not in sw
+assert 'launcher-v28' in sw and 'launcher-v27' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -220,7 +220,7 @@ print("sattrack one-loader ok")
 # has no native pull-to-refresh). Custom gesture + Refresh button,
 # localStorage last-known list, 20s timeout, retry backoff; server
 # stale-while-revalidate, 1.5s checks, 2.5s cold deadline, force=1.
-assert 'id="refreshBtn"' in html and 'id="pullHint"' in html
+assert 'id="pullHint"' in html
 assert 'Release to refresh' in html and 'Pull to refresh' in html
 assert "localStorage.getItem('launcherServices')" in html
 assert "localStorage.setItem('launcherServices'" in html
@@ -232,7 +232,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v27' in sw and 'launcher-v26' not in sw
+assert 'launcher-v28' in sw and 'launcher-v27' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -241,3 +241,15 @@ print('pull-to-refresh ok')
 assert 'transition:width' not in html
 assert 'function renderLoadPct()' in html and 'loadShown' in html
 assert 'loadShown<99.95' in html
+
+
+# v1.0.44 (Andrew Dec 23): Refresh button removed, pull-to-refresh
+# only. No button markup/styles/handlers anywhere, error copy points
+# at the gesture, release shows spinning Refreshing until load lands,
+# touchcancel resets, native overscroll chaining disabled.
+assert 'refreshBtn' not in html and '> Refresh</button>' not in html
+assert 'tap Refresh' not in html and 'pull to refresh)' in html
+assert 'Refreshing' in html and 'touchcancel' in html and 'pullReset' in html
+assert 'overscroll-behavior-y:none' in html
+assert 'pullDy>70' in html and 'await load(true)' in html
+print('pull-only refresh ok')
