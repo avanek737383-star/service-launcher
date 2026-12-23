@@ -117,8 +117,11 @@ clearTimeout(to);if(!r.ok)throw new Error('HTTP '+r.status);
 let d=await r.json();all=d.services;lastChecked=(d.checked?d.checked*1000:Date.now());
 try{localStorage.setItem('launcherServices',JSON.stringify({services:all,checked:lastChecked,savedAt:Date.now()}))}catch(e){}
 retryDelay=3000;clearTimeout(retryTimer);
-let busy=all.filter(s=>s.state=='busy').length;
-statusLine.textContent=all.filter(s=>s.online).length+' of '+all.length+' online'+(busy?' \u00b7 PC busy ('+(d.pc&&d.pc.reason||'working')+')':'')+' \u00b7 updated '+fmtTime(lastChecked);
+// v1.0.47 (Andrew Dec 23, phone screenshot): header status is just
+// the xx of xx online stat. The PC-busy reason + updated time made
+// the line spill onto a second line; busy still reads on the amber
+// cards and in the legend below, so nothing is hidden by dropping it.
+statusLine.textContent=all.filter(s=>s.online).length+' of '+all.length+' online';
 render()}
 catch(e){if(all.length){statusLine.textContent='Could not check services \u00b7 showing list from '+(lastChecked?fmtTime(lastChecked):'earlier')+' \u00b7 retrying\u2026 (or pull to refresh)'}
 else statusLine.textContent='Could not check services \u00b7 retrying\u2026 (or pull to refresh)';

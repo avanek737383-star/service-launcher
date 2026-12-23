@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v30' in sw and 'launcher-v29' not in sw
+assert 'launcher-v31' in sw and 'launcher-v30' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'birdid','cloud-gaming','fah','windows-vm'}==server.PC_DEPENDENT
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v30' in sw and 'launcher-v29' not in sw
+assert 'launcher-v31' in sw and 'launcher-v30' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -232,7 +232,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v30' in sw and 'launcher-v29' not in sw
+assert 'launcher-v31' in sw and 'launcher-v30' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -268,3 +268,11 @@ assert "[s.name,s.desc,s.type,s.origin].join(' ').toLowerCase().includes(query)"
 assert 'No services match' in html
 assert 'e.target!==searchEl' in html
 print('search + centered header ok')
+
+# v1.0.47 (Andrew Dec 23): header status is just xx of xx online.
+# No PC-busy reason / updated time spilling to a second line; busy
+# still reads on cards + legend.
+assert "statusLine.textContent=all.filter(s=>s.online).length+' of '+all.length+' online';" in html
+assert "PC busy (" not in html
+assert "Busy \u2014 PC working" in html  # legend/card busy copy stays
+print('header stat only ok')
