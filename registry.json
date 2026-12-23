@@ -144,7 +144,7 @@
       "type": "Tools"
     },
     {
-      "desc": "Tap a country, see its currency vs USD",
+      "desc": "Spin the globe, tap a country, see its currency vs USD",
       "health": "http://127.0.0.1:8136/healthz",
       "host": "nuc",
       "icon": "\ud83d\udcb1",
@@ -152,7 +152,7 @@
       "name": "Currency Finder",
       "origin": "NUC",
       "port": 8503,
-      "readySignal": "globe",
+      "readySignal": "currency",
       "readyTimeout": 60,
       "start": "On the NUC: sudo rc-service currency-finder restart",
       "type": "Explore"

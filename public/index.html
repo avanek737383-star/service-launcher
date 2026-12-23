@@ -197,6 +197,7 @@ function startLoading(s){let gen=++loadGen;clearInterval(loadTimer);
 frameLoaded=false;loadDone=false;reportedPct=null;loadShown=0;loadTarget=0;cancelAnimationFrame(loadRaf);
 loadIconEl.textContent=s.icon||'🚀';loadNameEl.textContent='Loading '+s.name+'…';
 loadNoteEl.textContent=s.readySignal=='password'?'Waiting for the password field…':s.readySignal=='library'?'Loading your library…':s.readySignal=='globe'?'Loading satellites and terrain…':
+s.readySignal=='currency'?'Loading countries and exchange rates…':
 s.readySignal?'Waiting for the page to finish building…':'';
 renderLoadPct();loadOverlayEl.style.display='flex';loadRaf=requestAnimationFrame(()=>tickLoad(gen));
 frameEl.inert=true;frameEl.setAttribute('aria-hidden','true');
