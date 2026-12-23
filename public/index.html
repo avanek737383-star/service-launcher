@@ -2,7 +2,14 @@
 :root{color-scheme:light dark;--bg:#f4f6fb;--card:#fff;--text:#172033;--mut:#64748b;--acc:#2563eb}
 @media(prefers-color-scheme:dark){:root{--bg:#0b1020;--card:#151d33;--text:#eef2ff;--mut:#94a3b8}}
 *{box-sizing:border-box}html{background:var(--bg);overscroll-behavior-y:none}html,body{min-height:100%}body{-webkit-text-size-adjust:100%;text-size-adjust:100%;margin:0;font-family:-apple-system,system-ui,sans-serif;background:var(--bg);color:var(--text);padding:env(safe-area-inset-top) 14px calc(30px + env(safe-area-inset-bottom))}
-h1{font-size:28px;margin:18px 2px 4px}.sub{color:var(--mut);margin:0 2px 14px}
+h1{font-size:28px;margin:18px 2px 4px}.sub{color:var(--mut);margin:0 2px 10px;text-align:center}
+/* Search (v1.0.45, Andrew Dec 23): full-width bar directly under the
+   title/Awake row, above the centered online count and legend.
+   16px font stops iOS zooming on focus. */
+#serviceSearch{display:block;width:100%;margin:10px 0 12px;padding:12px 16px;border:1px solid #8884;border-radius:999px;background:var(--card);color:var(--text);font-size:16px;box-shadow:0 2px 12px #0002;-webkit-appearance:none;appearance:none;outline:none}
+#serviceSearch::placeholder{color:var(--mut)}
+#serviceSearch:focus{border-color:var(--acc);box-shadow:0 0 0 3px #2563eb33}
+.noResults{grid-column:1/-1;text-align:center;color:var(--mut);padding:28px 16px;font-size:15px}
 #filters{display:flex;gap:8px;overflow:auto;padding:4px 0 12px}.chip{border:1px solid #8884;background:var(--card);color:var(--text);border-radius:999px;padding:9px 14px;font-size:15px;white-space:nowrap}.chip.on{background:var(--acc);color:#fff}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .card{position:relative;background:var(--card);border-radius:18px;padding:16px;min-height:132px;box-shadow:0 2px 12px #0002;cursor:pointer;overflow:hidden}
@@ -18,7 +25,7 @@ h1{font-size:28px;margin:18px 2px 4px}.sub{color:var(--mut);margin:0 2px 14px}
 .card.busy .dot{background:#f59e0b;z-index:1;animation:busyPulse 1.6s ease-in-out infinite}
 @keyframes busyPulse{0%,100%{box-shadow:0 0 0 0 #f59e0b88}50%{box-shadow:0 0 0 6px #f59e0b00}}
 @media(prefers-reduced-motion:reduce){.card.busy .dot{animation:none}}
-.legend{color:var(--mut);font-size:13px;margin:0 2px 12px;display:flex;gap:14px;flex-wrap:wrap}
+.legend{color:var(--mut);font-size:13px;margin:0 2px 12px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;text-align:center}
 .legend .ldot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 #viewer{display:none;position:fixed;top:0;left:0;right:0;height:100dvh;background:var(--bg);z-index:10;overscroll-behavior:none}#viewer iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);overscroll-behavior:contain}@media(display-mode:standalone),(display-mode:fullscreen){html,body{min-height:100vh}#viewer{height:100vh}}html.standalone,html.standalone body{min-height:100vh}html.standalone #viewer{height:100vh}
 /* Viewer open: hub behind it must never scroll (Andrew, Dec 14: swiping in a
@@ -63,7 +70,9 @@ dialog{border:0;border-radius:18px;max-width:92vw;background:var(--card);color:v
 .wakeBtn{transition:transform .12s ease,background .18s ease,color .18s ease,box-shadow .18s ease}
 .wakeBtn:active{transform:scale(.94)}
 </style></head><body>
-<div class="topbar"><div><h1>🚀 Service Launcher</h1><p class="sub" id="statusLine">Checking services…</p></div><button id="wakeBtnHub" class="wakeBtn" type="button" aria-pressed="false" aria-label="Keep screen awake" title="Keep screen awake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Awake</span><span class="wakeState">Off</span></button></div>
+<div class="topbar"><h1>🚀 Service Launcher</h1><button id="wakeBtnHub" class="wakeBtn" type="button" aria-pressed="false" aria-label="Keep screen awake" title="Keep screen awake"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Awake</span><span class="wakeState">Off</span></button></div>
+<input id="serviceSearch" type="search" placeholder="Search services" aria-label="Search services" autocomplete="off" autocapitalize="none" spellcheck="false">
+<p class="sub" id="statusLine">Checking services…</p>
 <div id="pullHint" role="status">↓ Pull to refresh</div>
 <p class="legend"><span><span class="ldot" style="background:#22c55e"></span>Online</span><span><span class="ldot" style="background:#f59e0b"></span>Busy — PC working</span><span><span class="ldot" style="background:#ef4444"></span>Offline</span></p><div id="filters"></div><div id="grid"></div>
 <p class="install">Install on iPhone: Share → Add to Home Screen.</p>
@@ -77,12 +86,16 @@ dialog{border:0;border-radius:18px;max-width:92vw;background:var(--card);color:v
 // getElementById lookups for every element.
 if(navigator.standalone)document.documentElement.classList.add('standalone');
 const $=id=>document.getElementById(id);
-const statusLine=$('statusLine'),filtersEl=$('filters'),gridEl=$('grid'),
+const statusLine=$('statusLine'),searchEl=$('serviceSearch'),filtersEl=$('filters'),gridEl=$('grid'),
 viewerEl=$('viewer'),closeBtn=$('closeBtn'),
 loadOverlayEl=$('loadOverlay'),loadIconEl=$('loadIcon'),loadNameEl=$('loadName'),
 loadPctEl=$('loadPct'),loadBarEl=$('loadBar'),loadNoteEl=$('loadNote'),
 dlgEl=$('dlg'),dtitleEl=$('dtitle'),dbodyEl=$('dbody');
-let all=[],filter='All',current=null,frameEl=$('svcFrame');
+let all=[],filter='All',query='',current=null,frameEl=$('svcFrame');
+// Search filters live as Andrew types, combined with the category
+// chips; matches name, description, type, and origin. The input
+// itself is never re-rendered, so focus/caret survive each keystroke.
+searchEl.addEventListener('input',()=>{query=searchEl.value.trim().toLowerCase();render()});
 // v1.0.39 (Andrew Dec 22, on 5G): pull-to-refresh + never-empty hub.
 // iOS home-screen PWAs get no native pull-to-refresh, and a failed
 // fetch used to leave an empty page saying only "Could not check
@@ -120,7 +133,7 @@ finally{loading=false}}
 let pullY=null,pullDy=0;const pullHint=$('pullHint');
 function pullReset(){pullY=null;pullDy=0;pullHint.classList.remove('show','spinning');
 pullHint.style.transform='translate(-50%,-70px)'}
-document.addEventListener('touchstart',e=>{pullY=(e.touches.length==1&&window.scrollY<=0&&viewerEl.style.display!='block')?e.touches[0].clientY:null;pullDy=0},{passive:true});
+document.addEventListener('touchstart',e=>{pullY=(e.touches.length==1&&window.scrollY<=0&&viewerEl.style.display!='block'&&e.target!==searchEl)?e.touches[0].clientY:null;pullDy=0},{passive:true});
 document.addEventListener('touchmove',e=>{if(pullY===null)return;
 pullDy=e.touches[0].clientY-pullY;
 if(pullDy>10){pullHint.classList.add('show');
@@ -139,7 +152,8 @@ function render(){let types=['All',...new Set(all.map(s=>s.type))].sort((a,b)=>a
 // registry order made things hard to find. Sort here so the hub is A-Z
 // regardless of registry order; registry.json is kept A-Z too.
 all.sort((a,b)=>a.name.localeCompare(b.name));filtersEl.innerHTML=types.map(t=>`<button class="chip ${t==filter?'on':''}" onclick="filter='${t}';render()">${t}</button>`).join('');
-gridEl.innerHTML=all.filter(s=>filter=='All'||s.type==filter).map(s=>`<div class="card ${s.state=='busy'?'busy':s.online?'':'off'}" ${s.state=='busy'?'aria-disabled="true"':`onclick="openSvc('${s.id}')"`} title="${s.state=='busy'?'Busy \u2014 '+(s.busyReason||'PC working'):s.online?'Online':'Offline'}"><span class="dot"></span><div class="icon">${s.icon}</div><div class="name">${s.name}</div><div class="desc">${s.desc}</div><div class="meta">${s.origin} \u00b7 ${s.state=='busy'?'Busy \u2014 PC working':s.running?'Running \u2014 tap to resume':s.online?'Online':'Offline \u2014 tap for start help'}</div></div>`).join('')}
+let visible=all.filter(s=>(filter=='All'||s.type==filter)&&(!query||[s.name,s.desc,s.type,s.origin].join(' ').toLowerCase().includes(query)));
+gridEl.innerHTML=visible.length||!all.length?visible.map(s=>`<div class="card ${s.state=='busy'?'busy':s.online?'':'off'}" ${s.state=='busy'?'aria-disabled="true"':`onclick="openSvc('${s.id}')"`} title="${s.state=='busy'?'Busy \u2014 '+(s.busyReason||'PC working'):s.online?'Online':'Offline'}"><span class="dot"></span><div class="icon">${s.icon}</div><div class="name">${s.name}</div><div class="desc">${s.desc}</div><div class="meta">${s.origin} \u00b7 ${s.state=='busy'?'Busy \u2014 PC working':s.running?'Running \u2014 tap to resume':s.online?'Online':'Offline \u2014 tap for start help'}</div></div>`).join(''):`<div class="noResults">No services match \u201c${query.replace(/&/g,'&amp;').replace(/</g,'&lt;')}\u201d</div>`}
 // Loading overlay: every service opens behind an opaque overlay with a
 // percentage, so a slow service (the printer page especially) never shows a
 // blank white page or half-loaded UI, and taps can't land on it mid-load.

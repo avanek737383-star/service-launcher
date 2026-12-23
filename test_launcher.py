@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v28' in sw and 'launcher-v27' not in sw
+assert 'launcher-v29' in sw and 'launcher-v28' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'birdid','cloud-gaming','fah','windows-vm'}==server.PC_DEPENDENT
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v28' in sw and 'launcher-v27' not in sw
+assert 'launcher-v29' in sw and 'launcher-v28' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -232,7 +232,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v28' in sw and 'launcher-v27' not in sw
+assert 'launcher-v29' in sw and 'launcher-v28' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -253,3 +253,18 @@ assert 'Refreshing' in html and 'touchcancel' in html and 'pullReset' in html
 assert 'overscroll-behavior-y:none' in html
 assert 'pullDy>70' in html and 'await load(true)' in html
 print('pull-only refresh ok')
+
+
+# v1.0.45 (Andrew Dec 23): header layout + search. Search bar sits
+# below title/Awake and above the centered xx/xx online status,
+# which sits above the centered Online/Busy/Offline legend.
+# Search filters by name/desc/type/origin with category chips.
+assert 'id="serviceSearch"' in html and 'placeholder="Search services"' in html
+assert html.index('Service Launcher</h1>') < html.index('id="serviceSearch"') < html.index('id="statusLine"') < html.index('class="legend"') < html.index('id="filters"')
+assert '.sub{color:var(--mut);margin:0 2px 10px;text-align:center}' in html
+assert 'justify-content:center;text-align:center}' in html
+assert "searchEl.addEventListener('input'" in html
+assert "[s.name,s.desc,s.type,s.origin].join(' ').toLowerCase().includes(query)" in html
+assert 'No services match' in html
+assert 'e.target!==searchEl' in html
+print('search + centered header ok')
