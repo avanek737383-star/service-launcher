@@ -67,9 +67,9 @@
       "icon": "\ud83d\udc26",
       "id": "birdid",
       "name": "Bird ID",
-      "origin": "NUC + Windows PC",
+      "origin": "NUC + Windows PC + Dan PC",
       "port": 8489,
-      "start": "On the NUC: sudo rc-service bird-id restart. Worker: Scheduled Task Bird ID Worker on FREEHPGAMER.",
+      "start": "On the NUC: sudo rc-service bird-id restart. Workers: Scheduled Task Bird ID Worker on FREEHPGAMER, systemd bird-id-worker on Dan PC (auto-fallback when the PC is busy/off).",
       "type": "Explore"
     },
     {
@@ -240,16 +240,6 @@
       "port": 8472,
       "start": "On the NUC: sudo rc-service flappy-bird-web restart",
       "type": "Fun"
-    },
-    {
-      "desc": "Worker manager",
-      "icon": "\ud83e\uddec",
-      "id": "fah",
-      "name": "Folding@home",
-      "origin": "External",
-      "start": "External site. If your worker is offline, start FAHClient on the Windows PC.",
-      "type": "External",
-      "url": "https://app.foldingathome.org/"
     },
     {
       "desc": "Family music game",

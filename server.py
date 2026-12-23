@@ -85,7 +85,11 @@ def service_url(s,h):
 # GPU and hazed Cloud Gaming/Bird ID unclickable while nothing was
 # working. The FAH watchdog on the PC keeps its own VRAM>1800 pause
 # line - separate code, unchanged.
-PC_DEPENDENT={'birdid','cloud-gaming','fah','windows-vm'}
+# v1.0.49 (Andrew, Dec 23): Bird ID left this set - its Dan PC fallback
+# worker covers a busy/off FREEHPGAMER, so the card stays online and
+# tappable; its health endpoint is 503 only when BOTH workers are down.
+# Folding@home card removed entirely the same day.
+PC_DEPENDENT={'cloud-gaming','windows-vm'}
 def busy_reason(st,service_id=None):
     if not st: return None
     # v1.0.26 (Andrew, Dec 17): a running Cloud Gaming session is
