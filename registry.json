@@ -339,17 +339,17 @@
       "type": "Fun"
     },
     {
-      "desc": "Front door feed \u2014 SMS sign-in, view-only",
+      "desc": "Front door feed \u2014 tailnet control room (pan/settings)",
       "health": "http://127.0.0.1:8134/healthz",
       "host": "nuc",
       "icon": "\ud83d\udcf7",
       "id": "porch-camera",
       "name": "Porch Camera",
       "origin": "NUC",
-      "port": 10000,
-      "start": "On the NUC: sudo rc-service porch-camera restart. Public link is view-only for everyone; pan/settings via the tailnet :8500 link.",
+      "port": 8500,
+      "start": "On the NUC: sudo rc-service porch-camera restart. This tailnet link is the admin control room (no SMS); family use the public view-only link.",
       "type": "Home",
-      "url": "https://nucwol3-ssd.taile72a68.ts.net:10000/"
+      "url": "https://nucwol3-ssd.taile72a68.ts.net:8500/"
     },
     {
       "desc": "HP printer via relay",
