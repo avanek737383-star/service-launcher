@@ -96,6 +96,12 @@ let all=[],filter='All',query='',current=null,frameEl=$('svcFrame');
 // chips; matches name, description, type, and origin. The input
 // itself is never re-rendered, so focus/caret survive each keystroke.
 searchEl.addEventListener('input',()=>{query=searchEl.value.trim().toLowerCase();render()});
+// v1.0.52 (Andrew Dec 24): closing a service returns to a clean hub.
+// The search that found the service (e.g. "weather") used to still be
+// sitting in the field, filtering the grid down to two cards. Clear
+// the field + query and re-render the full list on viewer close
+// (X button and Back/popstate both route through closeViewer).
+function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';render()}
 // v1.0.39 (Andrew Dec 22, on 5G): pull-to-refresh + never-empty hub.
 // iOS home-screen PWAs get no native pull-to-refresh, and a failed
 // fetch used to leave an empty page saying only "Could not check
@@ -265,7 +271,7 @@ frameEl.replaceWith(fresh);frameEl=fresh;
 frameEl.addEventListener('load',onFrameLoad)}
 function closeViewer(fromPop){if(viewerEl.style.display!='block')return;viewerEl.classList.remove('overlay-hidden');loadGen++;clearInterval(loadTimer);
 loadOverlayEl.style.display='none';
-viewerEl.style.display='none';teardownFrame();current=null;unlockHubScroll();
+viewerEl.style.display='none';teardownFrame();current=null;unlockHubScroll();clearSearch();
 if(!fromPop&&history.state&&history.state.launcherViewer){try{history.back()}catch(e){}}}
 // Scroll lock: freeze the hub at its current offset while a service is
 // open, restore it exactly on close. Touch/wheel gestures that land on the
