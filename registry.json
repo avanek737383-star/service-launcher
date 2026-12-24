@@ -339,6 +339,19 @@
       "type": "Fun"
     },
     {
+      "desc": "Front door feed \u2014 SMS sign-in, view-only",
+      "health": "http://127.0.0.1:8134/healthz",
+      "host": "nuc",
+      "icon": "\ud83d\udcf7",
+      "id": "porch-camera",
+      "name": "Porch Camera",
+      "origin": "NUC",
+      "port": 10000,
+      "start": "On the NUC: sudo rc-service porch-camera restart. Public link is view-only for everyone; pan/settings via the tailnet :8500 link.",
+      "type": "Home",
+      "url": "https://nucwol3-ssd.taile72a68.ts.net:10000/"
+    },
+    {
       "desc": "HP printer via relay",
       "host": "nuc",
       "icon": "\ud83d\udda8\ufe0f",
