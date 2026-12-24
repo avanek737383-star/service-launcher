@@ -277,6 +277,18 @@
       "type": "Fun"
     },
     {
+      "desc": "Bubble level \u2014 flat, edge & plumb, XYZ gravity",
+      "health": "http://127.0.0.1:8138/healthz",
+      "host": "nuc",
+      "icon": "\ud83e\udee7",
+      "id": "level",
+      "name": "LEVEL",
+      "origin": "NUC",
+      "port": 8504,
+      "start": "On the NUC: sudo rc-service level restart",
+      "type": "Tools"
+    },
+    {
       "desc": "Stream the ONEFIVE library, no phone copies",
       "health": "http://127.0.0.1:8116/api/stats",
       "host": "nuc",
@@ -417,6 +429,7 @@
     },
     {
       "desc": "Helen / Margaret dashboard \u2014 always-on Dan PC, Llama 3.2 3B local",
+      "health": "http://100.92.243.96:8520/",
       "host": "dan",
       "icon": "\ud83d\udee1\ufe0f",
       "id": "scam",
@@ -424,8 +437,7 @@
       "origin": "Dan PC",
       "port": 8520,
       "start": "Always-on on Dan PC (systemd user service). No start/stop needed.",
-      "type": "AI",
-      "health": "http://100.92.243.96:8520/"
+      "type": "AI"
     },
     {
       "desc": "FlightRadar alt",
