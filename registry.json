@@ -242,14 +242,14 @@
       "type": "Fun"
     },
     {
-      "desc": "Family music game",
-      "host": "mac",
+      "desc": "Family music game \u2014 always-on Dan PC",
+      "host": "dan",
       "icon": "\ud83c\udfb5",
       "id": "hitster",
       "name": "Hitster Replacement",
-      "origin": "Mac",
-      "port": 8791,
-      "start": "On the Mac: open MyApps \u2192 Hitster launcher. Terminal window open = running.",
+      "origin": "Dan PC",
+      "port": 8523,
+      "start": "Always-on on Dan PC (systemd user service). No start/stop needed.",
       "type": "Fun"
     },
     {
