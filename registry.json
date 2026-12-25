@@ -452,6 +452,18 @@
       "type": "Radar"
     },
     {
+      "desc": "Shake your phone, watch the snow settle",
+      "health": "http://127.0.0.1:8139/healthz",
+      "host": "nuc",
+      "icon": "\ud83d\udd2e",
+      "id": "snow-globe",
+      "name": "Snow Globe",
+      "origin": "NUC",
+      "port": 8505,
+      "start": "On the NUC: sudo rc-service snow-globe restart",
+      "type": "Fun"
+    },
+    {
       "desc": "Speed test, no ads",
       "health": "http://127.0.0.1:8115/api/health",
       "host": "nuc",

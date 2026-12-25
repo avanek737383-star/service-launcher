@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v37' in sw and 'launcher-v36' not in sw
+assert 'launcher-v38' in sw and 'launcher-v37' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -123,7 +123,7 @@ assert html.count("showToast('Screen Awake")==2  # toggle only, not visibilitych
 # still tappable (online stays True); red stays offline-only. Signal:
 # PC agent gpu-busy flag / running game, so
 # Folding@home filler alone never reads busy.
-assert len(r["services"])==46  # 45 + LEVEL Dec 24, 2026
+assert len(r["services"])==47  # 46 + Snow Globe Dec 24, 2026
 assert server.busy_reason({'gpu_flag':True,'gpu':'g, 2 %, 460 MiB, 4096 MiB'})
 assert server.busy_reason({'running':{'system':'cemu'}})
 # v1.0.24 (Andrew, Dec 16 10:21 PM): VRAM alone is NOT busy - resident
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v37' in sw and 'launcher-v36' not in sw
+assert 'launcher-v38' in sw and 'launcher-v37' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v37' in sw and 'launcher-v36' not in sw
+assert 'launcher-v38' in sw and 'launcher-v37' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v37' in sw and 'launcher-v36' not in sw
+assert 'launcher-v38' in sw and 'launcher-v37' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,16 +300,20 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v37' in sw and 'launcher-v36' not in sw
+assert 'launcher-v38' in sw and 'launcher-v37' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';render()}" in html
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.0.53"
+assert open("VERSION").read().strip()=="1.0.54"
 print('clear search on close ok')
 
-# v1.0.53 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
+# v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
 assert any(s['id']=='level' and s['port']==8504 and s['type']=='Tools' for s in r['services'])
 print('level card ok')
+
+# v1.0.54 (Andrew, Dec 24): Snow Globe card (Fun, NUC :8505)
+assert any(s['id']=='snow-globe' and s['port']==8505 and s['type']=='Fun' for s in r['services'])
+print('snow globe card ok')
