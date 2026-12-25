@@ -300,8 +300,14 @@ document.body.classList.add('viewer-open')}
 function unlockHubScroll(){if(!document.body.classList.contains('viewer-open'))return;
 document.body.classList.remove('viewer-open');document.body.style.top='';
 window.scrollTo(0,savedHubY)}
+// v1.0.58 (Andrew, Dec 25 2026, Koi Pond): Awake would not toggle off.
+// The scroll-lock swallow below preventDefault()ed EVERY touchmove on
+// viewer chrome -- including the tiny finger drift during a tap on
+// Awake/X, and iOS cancels the click when a touchmove is prevented,
+// so the tap simply never landed. Buttons are exempt now; the swallow
+// still covers the overlay/background so the hub cannot chain-scroll.
 ['touchmove','wheel'].forEach(ev=>viewerEl.addEventListener(ev,e=>{
-if(e.target!==frameEl)e.preventDefault()},{passive:false}));
+if(e.target!==frameEl&&!(e.target.closest&&e.target.closest('button')))e.preventDefault()},{passive:false}));
 closeBtn.addEventListener('click',()=>closeViewer(false));
 // A service with its own expanded mode (Jukebox full player) can
 // hide the viewer Awake/X overlay and provide its own exit; it
@@ -340,7 +346,14 @@ if(wakeLock){let l=wakeLock;wakeLock=null;try{await l.release()}catch(e){}}retur
 if(!('wakeLock' in navigator)){wakeUnsupported();return}
 wakeWanted=true;syncWake();await acquireWake();
 if(wakeWanted&&wakeLock)showToast('Screen Awake On')}
-document.querySelectorAll('.wakeBtn').forEach(b=>b.addEventListener('click',toggleWake));
+// v1.0.58: toggle on pointerup for touch/pen too -- a heavy service
+// (Koi Pond after ~12 min) can delay click synthesis, and the toggle
+// must land the moment the finger lifts. The click that follows a
+// pointerup toggle is suppressed so it cannot flip straight back.
+let lastWakePointerToggle=0;
+document.querySelectorAll('.wakeBtn').forEach(b=>{
+b.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;lastWakePointerToggle=Date.now();toggleWake()});
+b.addEventListener('click',()=>{if(Date.now()-lastWakePointerToggle<700)return;toggleWake()})});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&wakeWanted)acquireWake()});
 syncWake();
 $('dlgClose').addEventListener('click',()=>dlgEl.close());
