@@ -102,9 +102,15 @@ searchEl.addEventListener('input',()=>{query=searchEl.value.trim().toLowerCase()
 // the filtered results, drop focus so the phone keyboard hides and the
 // whole grid is visible. The form gives the submit semantics iOS
 // needs; the keydown path covers keyboards that send Enter directly.
-function finishSearch(){query=searchEl.value.trim().toLowerCase();render();searchEl.blur()}
+// v1.0.56 (Andrew, Dec 24, phone retest): plain blur() did NOT drop
+// the iOS keyboard in the home-screen PWA -- Enter kept it up. Force
+// it: readonly makes iOS resign first responder, blur drops focus,
+// then readonly comes back off so the next tap can type again. The
+// 'search' event covers iOS firing that instead of submit/keydown.
+function finishSearch(){query=searchEl.value.trim().toLowerCase();render();searchEl.setAttribute('readonly','readonly');searchEl.blur();if(document.activeElement===searchEl)document.activeElement.blur();setTimeout(()=>searchEl.removeAttribute('readonly'),150)}
 $('serviceSearchForm').addEventListener('submit',e=>{e.preventDefault();finishSearch()});
 searchEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finishSearch()}});
+searchEl.addEventListener('search',()=>{if(searchEl.value)finishSearch()});
 // v1.0.52 (Andrew Dec 24): closing a service returns to a clean hub.
 // The search that found the service (e.g. "weather") used to still be
 // sitting in the field, filtering the grid down to two cards. Clear
