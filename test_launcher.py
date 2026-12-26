@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v43' in sw and 'launcher-v42' not in sw
+assert 'launcher-v44' in sw and 'launcher-v43' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v43' in sw and 'launcher-v42' not in sw
+assert 'launcher-v44' in sw and 'launcher-v43' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v43' in sw and 'launcher-v42' not in sw
+assert 'launcher-v44' in sw and 'launcher-v43' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -265,7 +265,7 @@ assert html.index('Service Launcher</h1>') < html.index('id="serviceSearch"') < 
 assert '.sub{color:var(--mut);margin:0 2px 10px;text-align:center}' in html
 assert 'justify-content:center;text-align:center}' in html
 assert "searchEl.addEventListener('input'" in html
-assert "[s.name,s.desc,s.type,s.origin].join(' ').toLowerCase().includes(query)" in html
+assert "serviceSearchScore(s,query)" in html
 assert 'No services match' in html
 assert 'e.target!==searchEl' in html
 print('search + centered header ok')
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v43' in sw and 'launcher-v42' not in sw
+assert 'launcher-v44' in sw and 'launcher-v43' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v43' in sw and 'launcher-v42' not in sw
+assert 'launcher-v44' in sw and 'launcher-v43' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';render()}" in html
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.0.59"
+assert open("VERSION").read().strip()=="1.0.60"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
@@ -342,3 +342,41 @@ assert 'autocapitalize="sentences"' in html
 assert 'autocapitalize="none"' not in html
 assert "query=searchEl.value.trim().toLowerCase()" in html
 print('search autocapitalize sentences ok')
+
+
+# v1.0.60 (Andrew, Dec 26): typo-tolerant LIKE search. Run the actual
+# scoring functions from the page in Node against the real registry:
+# doubled letters, missing letters, transpositions, and partial words
+# find their service; nonsense still finds nothing.
+import subprocess, tempfile, os
+_fuzzy=html.split('// [fuzzy-search-start]')[1].split('// [fuzzy-search-end]')[0]
+_js=_fuzzy+"""
+const services=require(process.argv[2]).services;
+function find(q){return services.map(s=>[s.name,serviceSearchScore(s,q)])
+ .filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(x=>x[0])}
+const cases={
+ sppeed:['Speed Check','Speedometer'],
+ spedometer:['Speedometer'],
+ speed:['Speed Check','Speedometer'],
+ wether:['Weather Globe'],
+ compas:['Compass'],
+ koi:['Koi Pond'],
+ 'sped chek':['Speed Check'],
+ xyzqq:[]
+};
+for(const [q,expected] of Object.entries(cases)){
+ const got=find(q);
+ for(const name of expected)if(!got.includes(name))throw new Error(q+' missing '+name+': '+got);
+ if(!expected.length&&got.length)throw new Error(q+' should match nothing: '+got);
+ console.log(q,'->',got.slice(0,4).join(', ')||'(none)');
+}
+if(find('speed')[0]!=='Speed Check')throw new Error('exact token should rank first');
+"""
+with tempfile.TemporaryDirectory() as _td:
+    _script=os.path.join(_td,'fuzzy-test.js')
+    pathlib.Path(_script).write_text(_js)
+    _out=subprocess.run(['node',_script,str(pathlib.Path('registry.json').resolve())],
+                        capture_output=True,text=True,timeout=30)
+    assert _out.returncode==0,_out.stdout+_out.stderr
+    print(_out.stdout.strip())
+print('fuzzy LIKE search ok')

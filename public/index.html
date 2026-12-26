@@ -171,12 +171,66 @@ pullHint.style.transform='translate(-50%,26px)';
 pullHint.innerHTML='<span class="ricon">\u21bb</span> Refreshing\u2026';
 await load(true);pullReset()},{passive:true});
 document.addEventListener('touchcancel',pullReset,{passive:true});
+// v1.0.60 (Andrew, Dec 26): typo-tolerant LIKE search. The old filter
+// was effectively EQUALS/substring only, so "sppeed" found nothing.
+// Now each query word is scored against name/description/type/origin:
+// exact and prefix matches rank first, then doubled-letter squeezes
+// (sppeed -> sped = speed squeezed), subsequences, and small edit
+// distances (missing/extra/swapped letters). Every query word must
+// match something; results rank by score, then A-Z. No query = A-Z.
+// [fuzzy-search-start]
+function searchWords(text){return String(text||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)}
+function squeezeWord(word){return word.replace(/(.)\1+/g,'$1')}
+function editDistance(a,b){let prev=[],cur=[];
+for(let j=0;j<=b.length;j++)prev[j]=j;
+for(let i=1;i<=a.length;i++){cur[0]=i;
+for(let j=1;j<=b.length;j++){let cost=a[i-1]==b[j-1]?0:1;
+cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+cost);
+if(i>1&&j>1&&a[i-1]==b[j-2]&&a[i-2]==b[j-1])cur[j]=Math.min(cur[j],prev[j-2]+1)}
+[prev,cur]=[cur,prev]}
+return prev[b.length]}
+function isSubsequence(needle,haystack){let i=0;
+for(let ch of haystack)if(ch==needle[i])i++;
+return i==needle.length}
+function searchTokenScore(q,word){if(!q||!word)return 0;
+if(word==q)return 100;
+if(word.startsWith(q))return 92-Math.min(10,word.length-q.length);
+let at=word.indexOf(q);if(at>=0)return 84-Math.min(10,at);
+let sq=squeezeWord(q),sw=squeezeWord(word);
+if(sw==sq)return 82;
+if(sw.startsWith(sq))return 79-Math.min(8,sw.length-sq.length);
+if(sw.includes(sq))return 72;
+if(q.length>=4){let allowed=q.length>=7?2:1,best=99;
+let candidates=[word];
+for(let n=Math.max(3,q.length-2);n<=Math.min(word.length,q.length+2);n++)candidates.push(word.slice(0,n));
+for(let candidate of candidates)best=Math.min(best,editDistance(q,candidate));
+if(best<=allowed)return 74-best*12}
+if(q.length>=3&&isSubsequence(q,word))return 56;
+return 0}
+function serviceSearchScore(s,q){let queryWords=searchWords(q);
+if(!queryWords.length)return 1;
+let fields=[[s.name,3],[s.desc,1.4],[s.type,1.2],[s.origin,1]];
+let total=0;
+for(let queryWord of queryWords){let best=0;
+for(let [text,weight] of fields)for(let word of searchWords(text))
+best=Math.max(best,searchTokenScore(queryWord,word)*weight);
+if(!best)return 0;
+total+=best}
+let name=String(s.name||'').toLowerCase();
+if(name.includes(q))total+=120;
+else if(name.replace(/[^a-z0-9]/g,'').includes(q.replace(/[^a-z0-9]/g,'')))total+=80;
+return total}
+// [fuzzy-search-end]
 function render(){let types=['All',...new Set(all.map(s=>s.type))].sort((a,b)=>a=='All'?-1:b=='All'?1:a.localeCompare(b));
 // Alphabetical by service name (Andrew, Dec 15): with 32 services the
 // registry order made things hard to find. Sort here so the hub is A-Z
 // regardless of registry order; registry.json is kept A-Z too.
 all.sort((a,b)=>a.name.localeCompare(b.name));filtersEl.innerHTML=types.map(t=>`<button class="chip ${t==filter?'on':''}" onclick="filter='${t}';render()">${t}</button>`).join('');
-let visible=all.filter(s=>(filter=='All'||s.type==filter)&&(!query||[s.name,s.desc,s.type,s.origin].join(' ').toLowerCase().includes(query)));
+let visible=all.filter(s=>filter=='All'||s.type==filter)
+.map(s=>[s,query?serviceSearchScore(s,query):1])
+.filter(pair=>pair[1]>0)
+.sort((a,b)=>query?b[1]-a[1]||a[0].name.localeCompare(b[0].name):a[0].name.localeCompare(b[0].name))
+.map(pair=>pair[0]);
 gridEl.innerHTML=visible.length||!all.length?visible.map(s=>`<div class="card ${s.state=='busy'?'busy':s.online?'':'off'}" ${s.state=='busy'?'aria-disabled="true"':`onclick="openSvc('${s.id}')"`} title="${s.state=='busy'?'Busy \u2014 '+(s.busyReason||'PC working'):s.online?'Online':'Offline'}"><span class="dot"></span><div class="icon">${s.icon}</div><div class="name">${s.name}</div><div class="desc">${s.desc}</div><div class="meta">${s.origin} \u00b7 ${s.state=='busy'?'Busy \u2014 PC working':s.running?'Running \u2014 tap to resume':s.online?'Online':'Offline \u2014 tap for start help'}</div></div>`).join(''):`<div class="noResults">No services match \u201c${query.replace(/&/g,'&amp;').replace(/</g,'&lt;')}\u201d</div>`}
 // Loading overlay: every service opens behind an opaque overlay with a
 // percentage, so a slow service (the printer page especially) never shows a
