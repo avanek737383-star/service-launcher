@@ -16,6 +16,7 @@ h1{font-size:28px;margin:18px 2px 4px}.sub{color:var(--mut);margin:0 2px 10px;te
 .card{position:relative;background:var(--card);border-radius:18px;padding:16px;min-height:132px;box-shadow:0 2px 12px #0002;cursor:pointer;overflow:hidden}
 .card.off::after,.card.busy::after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,#ffffffcc,#ffffff55);backdrop-filter:grayscale(.7);pointer-events:none}
 @media(prefers-color-scheme:dark){.card.off::after,.card.busy::after{background:linear-gradient(135deg,#ffffff55,#ffffff22)}}
+.aiBadge{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:#7c3aed;color:#fff;font-size:11px;font-weight:600;vertical-align:2px}
 .icon{font-size:34px}.name{font-weight:700;margin:8px 0 3px}.desc,.meta{color:var(--mut);font-size:13px}.dot{position:absolute;top:14px;right:14px;width:12px;height:12px;border-radius:50%;background:#22c55e}.off .dot{background:#ef4444}
 /* Busy (v1.0.19; hazed v1.0.20, Andrew Dec 16): PC awake but working.
    Busy means unavailable, so the card gets the same white haze as
@@ -96,7 +97,7 @@ let all=[],filter='All',query='',current=null,frameEl=$('svcFrame');
 // Search filters live as Andrew types, combined with the category
 // chips; matches name, description, type, and origin. The input
 // itself is never re-rendered, so focus/caret survive each keystroke.
-searchEl.addEventListener('input',()=>{query=searchEl.value.trim().toLowerCase();render()});
+searchEl.addEventListener('input',()=>{query=searchEl.value.trim().toLowerCase();semanticScores={};semanticFor='';render();scheduleSemantic()});
 // v1.0.55 (Andrew, Dec 24): like Google, the keyboard's Enter key is a
 // Search key (enterkeyhint) and pressing it finishes the search: keep
 // the filtered results, drop focus so the phone keyboard hides and the
@@ -107,7 +108,7 @@ searchEl.addEventListener('input',()=>{query=searchEl.value.trim().toLowerCase()
 // it: readonly makes iOS resign first responder, blur drops focus,
 // then readonly comes back off so the next tap can type again. The
 // 'search' event covers iOS firing that instead of submit/keydown.
-function finishSearch(){query=searchEl.value.trim().toLowerCase();render();searchEl.setAttribute('readonly','readonly');searchEl.blur();if(document.activeElement===searchEl)document.activeElement.blur();setTimeout(()=>searchEl.removeAttribute('readonly'),150)}
+function finishSearch(){query=searchEl.value.trim().toLowerCase();render();clearTimeout(semanticTimer);if(query.length>=3)fetchSemantic(query);searchEl.setAttribute('readonly','readonly');searchEl.blur();if(document.activeElement===searchEl)document.activeElement.blur();setTimeout(()=>searchEl.removeAttribute('readonly'),150)}
 $('serviceSearchForm').addEventListener('submit',e=>{e.preventDefault();finishSearch()});
 searchEl.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();finishSearch()}});
 searchEl.addEventListener('search',()=>{if(searchEl.value)finishSearch()});
@@ -116,7 +117,7 @@ searchEl.addEventListener('search',()=>{if(searchEl.value)finishSearch()});
 // sitting in the field, filtering the grid down to two cards. Clear
 // the field + query and re-render the full list on viewer close
 // (X button and Back/popstate both route through closeViewer).
-function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';render()}
+function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}
 // v1.0.39 (Andrew Dec 22, on 5G): pull-to-refresh + never-empty hub.
 // iOS home-screen PWAs get no native pull-to-refresh, and a failed
 // fetch used to leave an empty page saying only "Could not check
@@ -209,7 +210,7 @@ if(q.length>=3&&isSubsequence(q,word))return 56;
 return 0}
 function serviceSearchScore(s,q){let queryWords=searchWords(q);
 if(!queryWords.length)return 1;
-let fields=[[s.name,3],[s.desc,1.4],[s.type,1.2],[s.origin,1]];
+let fields=[[s.name,3],[s.keywords,1.6],[s.desc,1.4],[s.type,1.2],[s.origin,1]];
 let total=0;
 for(let queryWord of queryWords){let best=0;
 for(let [text,weight] of fields)for(let word of searchWords(text))
@@ -221,17 +222,43 @@ if(name.includes(q))total+=120;
 else if(name.replace(/[^a-z0-9]/g,'').includes(q.replace(/[^a-z0-9]/g,'')))total+=80;
 return total}
 // [fuzzy-search-end]
+// v1.0.61 (Andrew, Dec 26): semantic search layered over fuzzy. Typing
+// still filters instantly with the fuzzy scorer; after a short pause
+// the hub quietly asks the server for meaning-based matches (Dan PC
+// all-minilm via the AI File Indexer, which pauses folding, loads the
+// model on demand, and unloads it after 5 idle minutes). Per Andrew
+// there is NO loading/model indication in the search UI while this
+// happens — results simply improve when they arrive. AI-only matches
+// (fuzzy missed them) wear an "AI match" badge; if Dan/the model is
+// down nothing changes and fuzzy + keywords carry the search.
+let semanticScores={},semanticFor='',semanticSeq=0,semanticTimer=null;
+function scheduleSemantic(){clearTimeout(semanticTimer);
+if(query.length<3){semanticScores={};semanticFor='';return}
+semanticTimer=setTimeout(()=>fetchSemantic(query),400)}
+async function fetchSemantic(q){let seq=++semanticSeq;
+try{let j=await fetch('/api/semantic-search?q='+encodeURIComponent(q)).then(r=>r.json());
+if(seq!==semanticSeq||q!==query)return;
+semanticScores={};if(j&&j.ok)for(let x of j.results||[])semanticScores[x.id]=x.score;
+semanticFor=q;render()}catch(e){/* fuzzy results already showing; stay silent */}}
+// [semantic-merge-start]
+function mergeSearchResults(services,q,semantic){
+return services.map(s=>{let fuzzy=q?serviceSearchScore(s,q):1;
+let ai=(semantic&&semantic[s.id])||0;
+return {s:s,fuzzy:fuzzy,ai:ai,aiOnly:!!(q&&!fuzzy&&ai),
+score:q?fuzzy+ai*300:1}})
+.filter(x=>x.fuzzy>0||x.ai>0)
+.sort((a,b)=>q?b.score-a.score||a.s.name.localeCompare(b.s.name)
+:a.s.name.localeCompare(b.s.name))}
+// [semantic-merge-end]
 function render(){let types=['All',...new Set(all.map(s=>s.type))].sort((a,b)=>a=='All'?-1:b=='All'?1:a.localeCompare(b));
 // Alphabetical by service name (Andrew, Dec 15): with 32 services the
 // registry order made things hard to find. Sort here so the hub is A-Z
 // regardless of registry order; registry.json is kept A-Z too.
 all.sort((a,b)=>a.name.localeCompare(b.name));filtersEl.innerHTML=types.map(t=>`<button class="chip ${t==filter?'on':''}" onclick="filter='${t}';render()">${t}</button>`).join('');
-let visible=all.filter(s=>filter=='All'||s.type==filter)
-.map(s=>[s,query?serviceSearchScore(s,query):1])
-.filter(pair=>pair[1]>0)
-.sort((a,b)=>query?b[1]-a[1]||a[0].name.localeCompare(b[0].name):a[0].name.localeCompare(b[0].name))
-.map(pair=>pair[0]);
-gridEl.innerHTML=visible.length||!all.length?visible.map(s=>`<div class="card ${s.state=='busy'?'busy':s.online?'':'off'}" ${s.state=='busy'?'aria-disabled="true"':`onclick="openSvc('${s.id}')"`} title="${s.state=='busy'?'Busy \u2014 '+(s.busyReason||'PC working'):s.online?'Online':'Offline'}"><span class="dot"></span><div class="icon">${s.icon}</div><div class="name">${s.name}</div><div class="desc">${s.desc}</div><div class="meta">${s.origin} \u00b7 ${s.state=='busy'?'Busy \u2014 PC working':s.running?'Running \u2014 tap to resume':s.online?'Online':'Offline \u2014 tap for start help'}</div></div>`).join(''):`<div class="noResults">No services match \u201c${query.replace(/&/g,'&amp;').replace(/</g,'&lt;')}\u201d</div>`}
+let visible=mergeSearchResults(
+all.filter(s=>filter=='All'||s.type==filter),query,
+semanticFor===query?semanticScores:{});
+gridEl.innerHTML=visible.length||!all.length?visible.map(x=>{let s=x.s;return `<div class="card ${s.state=='busy'?'busy':s.online?'':'off'}" ${s.state=='busy'?'aria-disabled="true"':`onclick="openSvc('${s.id}')"`} title="${s.state=='busy'?'Busy \u2014 '+(s.busyReason||'PC working'):s.online?'Online':'Offline'}"><span class="dot"></span><div class="icon">${s.icon}</div><div class="name">${s.name}${x.aiOnly?'<span class="aiBadge">\u2728 AI match</span>':''}</div><div class="desc">${s.desc}</div><div class="meta">${s.origin} \u00b7 ${s.state=='busy'?'Busy \u2014 PC working':s.running?'Running \u2014 tap to resume':s.online?'Online':'Offline \u2014 tap for start help'}</div></div>`}).join(''):`<div class="noResults">No services match \u201c${query.replace(/&/g,'&amp;').replace(/</g,'&lt;')}\u201d</div>`}
 // Loading overlay: every service opens behind an opaque overlay with a
 // percentage, so a slow service (the printer page especially) never shows a
 // blank white page or half-loaded UI, and taps can't land on it mid-load.

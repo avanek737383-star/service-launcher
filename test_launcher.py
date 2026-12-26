@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v44' in sw and 'launcher-v43' not in sw
+assert 'launcher-v45' in sw and 'launcher-v44' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v44' in sw and 'launcher-v43' not in sw
+assert 'launcher-v45' in sw and 'launcher-v44' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v44' in sw and 'launcher-v43' not in sw
+assert 'launcher-v45' in sw and 'launcher-v44' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -265,7 +265,7 @@ assert html.index('Service Launcher</h1>') < html.index('id="serviceSearch"') < 
 assert '.sub{color:var(--mut);margin:0 2px 10px;text-align:center}' in html
 assert 'justify-content:center;text-align:center}' in html
 assert "searchEl.addEventListener('input'" in html
-assert "serviceSearchScore(s,query)" in html
+assert "mergeSearchResults(" in html and "serviceSearchScore(s,q)" in html  # v1.0.61 merge wraps fuzzy
 assert 'No services match' in html
 assert 'e.target!==searchEl' in html
 print('search + centered header ok')
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v44' in sw and 'launcher-v43' not in sw
+assert 'launcher-v45' in sw and 'launcher-v44' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v44' in sw and 'launcher-v43' not in sw
+assert 'launcher-v45' in sw and 'launcher-v44' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
-assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';render()}" in html
+assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.0.60"
+assert open("VERSION").read().strip()=="1.0.61"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
@@ -380,3 +380,87 @@ with tempfile.TemporaryDirectory() as _td:
     assert _out.returncode==0,_out.stdout+_out.stderr
     print(_out.stdout.strip())
 print('fuzzy LIKE search ok')
+
+
+# v1.0.61 (Andrew, Dec 26): semantic search over fuzzy. Every service
+# carries curated use-case keywords (offline fallback), the merge ranks
+# fuzzy + semantic*300 and badges AI-only matches, and the server
+# embeds service docs once into a persisted hash-keyed cache.
+assert all(s.get('keywords') for s in r['services']), 'keywords missing'
+assert 'aiBadge' in html and 'AI match' in html
+assert 'scheduleSemantic' in html and '/api/semantic-search' in html
+# no loading/model indication in the search UI (Andrew): the semantic
+# fetch must stay silent - no spinner/loading text tied to it
+assert 'semanticLoading' not in html and 'Loading AI' not in html
+
+_merge = html.split('// [semantic-merge-start]')[1].split('// [semantic-merge-end]')[0]
+_js2 = _fuzzy + _merge + """
+const services=require(process.argv[2]).services;
+function names(list){return list.map(x=>x.s.name)}
+// offline fallback: keywords alone find the Jukebox for music/songs
+let off=mergeSearchResults(services,'music',{});
+if(!names(off).includes('ONEFIVE Jukebox'))throw new Error('music fallback: '+names(off));
+let off2=mergeSearchResults(services,'listen to songs',{});
+if(names(off2)[0]!=='ONEFIVE Jukebox')throw new Error('listen fallback: '+names(off2));
+// semantic merge: relaxing -> Koi first and AI-only badged
+let rel=mergeSearchResults(services,'something relaxing',{koi:0.474});
+if(names(rel)[0]!=='Koi Pond')throw new Error('relaxing: '+names(rel));
+// AI-only match (fuzzy finds nothing) is badged and still surfaces
+let aiOnly=mergeSearchResults(services,'zzzqq',{koi:0.5});
+if(names(aiOnly)[0]!=='Koi Pond'||!aiOnly[0].aiOnly)throw new Error('aiOnly: '+JSON.stringify(aiOnly));
+// sppeed regression: no semantic scores, fuzzy still wins
+let sp=mergeSearchResults(services,'sppeed',{});
+if(!names(sp).includes('Speed Check')||!names(sp).includes('Speedometer'))
+  throw new Error('sppeed: '+names(sp));
+// empty query stays A-Z, nothing badged
+let allr=mergeSearchResults(services,'',{koi:0.9});
+if(allr.length!==services.length||allr.some(x=>x.aiOnly))throw new Error('empty query');
+console.log('merge ok:',names(off).slice(0,3).join(', '),'|',names(rel).slice(0,2).join(', '));
+"""
+with tempfile.TemporaryDirectory() as _td:
+    _script = os.path.join(_td, 'merge-test.js')
+    pathlib.Path(_script).write_text(_js2)
+    _out = subprocess.run(['node', _script, str(pathlib.Path('registry.json').resolve())],
+                          capture_output=True, text=True, timeout=30)
+    assert _out.returncode == 0, _out.stdout + _out.stderr
+    print(_out.stdout.strip())
+
+# server semantic_search with a fake embedder: doc cache persists,
+# warm search embeds only the query, weak scores are filtered out
+import hashlib as _hl
+def _fake_vec(text):
+    h = _hl.sha256(text.encode()).digest()
+    return [b / 255.0 for b in h[:16]]
+_calls = []
+def _fake_embed(texts, timeout=12):
+    _calls.append(list(texts))
+    out = []
+    for t in texts:
+        if t == 'listen to songs':
+            out.append(_fake_vec(server.semantic_doc(
+                next(x for x in r['services'] if x['id'] == 'jukebox'))))
+        elif t == 'sppeed':
+            out.append([0.0] * 16)
+        else:
+            out.append(_fake_vec(t))
+    return out, 'all-minilm'
+_orig_embed, _orig_cache = server.embed_texts, server.SEMANTIC_CACHE
+with tempfile.TemporaryDirectory() as _td:
+    server.embed_texts = _fake_embed
+    server.SEMANTIC_CACHE = pathlib.Path(_td) / 'semantic-cache.json'
+    server._semantic_query_cache.clear()
+    try:
+        _res = server.semantic_search('listen to songs')
+        assert _res['ok'] and _res['results'][0]['id'] == 'jukebox', _res
+        assert len(_calls[0]) == len(r['services']) + 1, len(_calls[0])
+        assert server.SEMANTIC_CACHE.exists()
+        server._semantic_query_cache.clear()
+        _res2 = server.semantic_search('something relaxing')
+        assert len(_calls[-1]) == 1, _calls[-1]  # warm: query only
+        _res3 = server.semantic_search('sppeed')
+        assert _res3['ok'] and _res3['results'] == [], _res3
+        assert server.semantic_search('mu')['ok'] is False
+    finally:
+        server.embed_texts, server.SEMANTIC_CACHE = _orig_embed, _orig_cache
+        server._semantic_query_cache.clear()
+print('semantic search ok')

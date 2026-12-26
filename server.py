@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import http.client, json, re, socket, ssl, subprocess, threading, time, urllib.request
+import hashlib, http.client, json, math, os, re, socket, ssl, subprocess, threading, time, urllib.parse, urllib.request
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 ROOT=Path(__file__).parent; PUB=ROOT/'public'
@@ -176,6 +176,109 @@ def _refresh():
         if s['id']=='cloud-gaming' and pc and pc.get('running'):
             s['running']=pc['running']
     cache.update(t=time.time(),data=out,pc=pc); return out
+
+# Semantic search (v1.0.61, Andrew Dec 26 2026): meaning-based matching
+# on top of the v1.0.60 fuzzy LIKE search, so "listen to songs" finds
+# the ONEFIVE Jukebox even though its card never says music/songs.
+# Embeddings come from the AI File Indexer's POST /api/embed on Dan
+# (Ollama all-minilm). That endpoint owns the GPU dance Andrew asked
+# for: it pauses Dan's FAH folding, loads the model on demand, resets
+# a 5-minute idle timer per request, then unloads the model and
+# resumes folding. Nothing about that is shown in the search UI.
+# Service documents (name + desc + type + curated registry keywords)
+# are embedded once and cached on disk keyed by document hash, so a
+# warm search embeds only the query. If Dan or the model is down the
+# endpoint answers ok:false and the hub keeps its instant fuzzy +
+# keyword results (keywords ride along in /api/services, so "music"
+# still finds the Jukebox offline).
+SEMANTIC_CACHE = ROOT/'semantic-cache.json'
+SEMANTIC_MIN_SCORE = 0.30      # below this the model is guessing (sppeed)
+SEMANTIC_RELATIVE = 0.72       # keep matches within 72% of the best
+_semantic_lock = threading.Lock()
+_semantic_query_cache = {}     # normalized query -> (time, payload)
+
+def semantic_doc(s):
+    return (f"{s.get('name','')}. {s.get('desc','')}. "
+            f"Type: {s.get('type','')}. Use it to: {s.get('keywords','')}")
+
+def embed_url():
+    env = os.environ.get('LAUNCHER_EMBED_URL')
+    if env: return env
+    ip = hosts().get('dan_ip')
+    return f'http://{ip}:8517/api/embed' if ip else None
+
+def embed_texts(texts, timeout=12):
+    url = embed_url()
+    if not url: raise RuntimeError('Dan PC not resolved')
+    req = urllib.request.Request(
+        url, data=json.dumps({'texts': texts}).encode(),
+        headers={'Content-Type': 'application/json'})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        out = json.loads(r.read().decode('utf-8'))
+    vecs = out.get('embeddings') or []
+    if not out.get('ok') or len(vecs) != len(texts):
+        raise RuntimeError(out.get('error') or 'embed failed')
+    return vecs, out.get('model')
+
+def _semantic_cache_load():
+    try:
+        d = json.loads(SEMANTIC_CACHE.read_text())
+        return d if isinstance(d, dict) else {}
+    except Exception:
+        return {}
+
+def _cosine(a, b):
+    dot = sum(x*y for x, y in zip(a, b))
+    na = math.sqrt(sum(x*x for x in a)); nb = math.sqrt(sum(y*y for y in b))
+    return dot/(na*nb) if na and nb else 0.0
+
+def semantic_search(q):
+    q = ' '.join(str(q or '').split())[:120]
+    if len(q) < 3:
+        return {'ok': False, 'results': [], 'reason': 'query too short'}
+    key = q.lower()
+    with _semantic_lock:
+        hit = _semantic_query_cache.get(key)
+        if hit and time.time() - hit[0] < 20:
+            return hit[1]
+    reg = json.loads((ROOT/'registry.json').read_text())['services']
+    docs = {s['id']: semantic_doc(s) for s in reg}
+    hashes = {sid: hashlib.sha256(d.encode()).hexdigest()
+              for sid, d in docs.items()}
+    cache = _semantic_cache_load()
+    entries = cache.get('docs') or {}
+    missing = [sid for sid in docs
+               if (entries.get(sid) or {}).get('hash') != hashes[sid]
+               or not (entries.get(sid) or {}).get('vec')]
+    # One batch: any uncached service docs + the query itself. A warm
+    # cache means only the query crosses to Dan (and resets its timer).
+    vecs, model = embed_texts([docs[sid] for sid in missing] + [q])
+    if missing:
+        for sid, vec in zip(missing, vecs):
+            entries[sid] = {'hash': hashes[sid], 'vec': vec}
+        cache = {'model': model, 'docs': entries}
+        try:
+            tmp = SEMANTIC_CACHE.with_suffix('.tmp')
+            tmp.write_text(json.dumps(cache)); tmp.replace(SEMANTIC_CACHE)
+        except OSError:
+            pass
+    qvec = vecs[-1]
+    scored = sorted(((_cosine(qvec, entries[sid]['vec']), sid)
+                     for sid in docs if (entries.get(sid) or {}).get('vec')),
+                    reverse=True)
+    results = []
+    if scored and scored[0][0] >= SEMANTIC_MIN_SCORE:
+        floor = max(SEMANTIC_MIN_SCORE, scored[0][0] * SEMANTIC_RELATIVE)
+        results = [{'id': sid, 'score': round(score, 4)}
+                   for score, sid in scored if score >= floor][:8]
+    payload = {'ok': True, 'model': model, 'results': results}
+    with _semantic_lock:
+        _semantic_query_cache[key] = (time.time(), payload)
+        if len(_semantic_query_cache) > 64:
+            _semantic_query_cache.clear()
+            _semantic_query_cache[key] = (time.time(), payload)
+    return payload
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(PUB),**k)
     def end_headers(self):
@@ -188,6 +291,15 @@ class H(SimpleHTTPRequestHandler):
         self.send_header('Cache-Control','no-cache, must-revalidate')
         super().end_headers()
     def do_GET(self):
+        if self.path.startswith('/api/semantic-search'):
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                payload = semantic_search(qs.get('q', [''])[0])
+            except Exception:
+                # Dan/model down: hub keeps fuzzy + keyword results.
+                payload = {'ok': False, 'results': []}
+            body = json.dumps(payload).encode()
+            self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
         if self.path.startswith('/api/services'):
             force='force=1' in self.path
             body=json.dumps({'services':services(force=force),'checked':cache['t'],'pc':cache.get('pc')}).encode()
