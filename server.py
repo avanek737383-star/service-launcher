@@ -201,20 +201,34 @@ def semantic_doc(s):
     return (f"{s.get('name','')}. {s.get('desc','')}. "
             f"Type: {s.get('type','')}. Use it to: {s.get('keywords','')}")
 
-def embed_url():
-    env = os.environ.get('LAUNCHER_EMBED_URL')
-    if env: return env
-    ip = hosts().get('dan_ip')
-    return f'http://{ip}:8517/api/embed' if ip else None
-
 def embed_texts(texts, timeout=12):
-    url = embed_url()
-    if not url: raise RuntimeError('Dan PC not resolved')
-    req = urllib.request.Request(
-        url, data=json.dumps({'texts': texts}).encode(),
-        headers={'Content-Type': 'application/json'})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        out = json.loads(r.read().decode('utf-8'))
+    body = json.dumps({'texts': texts}).encode()
+    env = os.environ.get('LAUNCHER_EMBED_URL')
+    if env:
+        req = urllib.request.Request(
+            env, data=body, headers={'Content-Type': 'application/json'})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            out = json.loads(r.read().decode('utf-8'))
+    else:
+        # Dan :8517 on the tailnet IP is Tailscale Serve HTTPS (plain
+        # HTTP gets "Client sent an HTTP request to an HTTPS server"),
+        # and the NUC cannot resolve MagicDNS itself: connect to the
+        # tailnet IP, present the MagicDNS name as TLS SNI (same trick
+        # as check_sni/pc_status). Cert verifies against the name.
+        h = hosts(); ip, name = h.get('dan_ip'), h.get('dan')
+        if not ip: raise RuntimeError('Dan PC not resolved')
+        ctx = ssl.create_default_context()
+        raw = socket.create_connection((ip, 8517), timeout=timeout)
+        tls = ctx.wrap_socket(raw, server_hostname=name)
+        conn = http.client.HTTPConnection(name, 8517, timeout=timeout)
+        conn.sock = tls
+        conn.request('POST', '/api/embed', body=body,
+                     headers={'Content-Type': 'application/json',
+                              'Content-Length': str(len(body))})
+        r = conn.getresponse(); data = r.read(); conn.close()
+        if r.status != 200:
+            raise RuntimeError(f'embed HTTP {r.status}')
+        out = json.loads(data.decode('utf-8'))
     vecs = out.get('embeddings') or []
     if not out.get('ok') or len(vecs) != len(texts):
         raise RuntimeError(out.get('error') or 'embed failed')
