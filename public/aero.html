@@ -242,18 +242,14 @@ body.peeking .win{pointer-events:none}
 .win.peek-target{visibility:visible!important;pointer-events:none}
 
 /* ---------- top frost + auto light/dark (Andrew Dec 27 2026) ---------- */
-/* Phone top edge: wallpaper bleeds through a frosted strip that fades out
-   downward; search pill + Awake are translucent glass, not solid white. */
+/* Phone top margin only: wallpaper bleeds through a frosted strip that
+   fades out above the controls; search + Awake stay fully clear below it. */
 #phone::before{content:"";position:absolute;top:0;left:0;right:0;z-index:1;pointer-events:none;
-height:calc(env(safe-area-inset-top,0px) + 88px);
+height:calc(env(safe-area-inset-top,0px) + 10px);
 background:linear-gradient(180deg,rgba(225,244,255,.42),rgba(170,218,250,.22) 55%,rgba(170,218,250,0));
 backdrop-filter:blur(18px) saturate(1.65);-webkit-backdrop-filter:blur(18px) saturate(1.65);
--webkit-mask-image:linear-gradient(180deg,#000 52%,transparent);mask-image:linear-gradient(180deg,#000 52%,transparent)}
-#phone .psearch{position:relative;z-index:2;background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(225,244,255,.42));
-backdrop-filter:blur(18px) saturate(1.65);-webkit-backdrop-filter:blur(18px) saturate(1.65);
-border:1px solid rgba(255,255,255,.7);box-shadow:0 6px 20px rgba(8,40,80,.28),inset 0 1px 0 rgba(255,255,255,.9);color:#33566f}
-#phone-awake{background:linear-gradient(180deg,rgba(225,244,255,.5),rgba(70,135,200,.42));
-backdrop-filter:blur(18px) saturate(1.65);-webkit-backdrop-filter:blur(18px) saturate(1.65)}
+-webkit-mask-image:linear-gradient(180deg,#000 35%,transparent);mask-image:linear-gradient(180deg,#000 35%,transparent)}
+#phone .psearch{position:relative;z-index:2}
 /* Auto dark: same Aero glass, smoked. Wallpaper stays, dimmed under a navy
    wash; every shell surface (desktop + phone) follows the OS scheme. */
 @media (prefers-color-scheme:dark){
@@ -300,7 +296,7 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 .tm .statusbar{background:#0e2438;border-top-color:rgba(130,190,235,.35)}
 .tm .lbl,.procinfo .kv span{color:#93b8d6}
 #phone::before{background:linear-gradient(180deg,rgba(30,80,135,.45),rgba(18,58,105,.24) 55%,rgba(18,58,105,0))}
-#phone .psearch{background:linear-gradient(180deg,rgba(40,95,155,.55),rgba(18,58,105,.42));border-color:rgba(190,228,255,.55);color:#cfe8fb;box-shadow:0 6px 20px rgba(0,4,14,.5),inset 0 1px 0 rgba(200,235,255,.35)}
+#phone .psearch{background:rgba(14,42,72,.96);color:#cfe8fb;box-shadow:0 4px 16px rgba(0,4,14,.5)}
 #phone-awake{background:linear-gradient(180deg,rgba(60,120,185,.5),rgba(20,62,112,.48));border-color:rgba(190,228,255,.6)}
 .papp .ic{background:linear-gradient(180deg,rgba(90,155,220,.55),rgba(34,88,150,.5));box-shadow:0 4px 12px rgba(0,4,14,.55),inset 0 1px 0 rgba(220,245,255,.45)}
 #pdock{background:linear-gradient(180deg,rgba(55,110,175,.5),rgba(24,66,118,.44) 45%,rgba(8,34,68,.58));border-color:rgba(190,228,255,.55)}

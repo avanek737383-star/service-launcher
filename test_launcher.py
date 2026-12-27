@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v66' in sw and 'launcher-v65' not in sw
+assert 'launcher-v67' in sw and 'launcher-v66' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v66' in sw and 'launcher-v65' not in sw
+assert 'launcher-v67' in sw and 'launcher-v66' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v66' in sw and 'launcher-v65' not in sw
+assert 'launcher-v67' in sw and 'launcher-v66' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v66' in sw and 'launcher-v65' not in sw
+assert 'launcher-v67' in sw and 'launcher-v66' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v66' in sw and 'launcher-v65' not in sw
+assert 'launcher-v67' in sw and 'launcher-v66' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.19"
+assert open("VERSION").read().strip()=="1.1.20"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
@@ -641,7 +641,9 @@ print("aero v1.1.13 peek ghost pure outline ok")
 # aero top frost + auto light/dark (Andrew Dec 27 2026): phone search/Awake
 # are frosted glass under a fading top strip; both shells follow OS scheme.
 assert 'top frost + auto light/dark' in _aero
-assert '#phone::before' in _aero and 'mask-image:linear-gradient(180deg,#000 52%,transparent)' in _aero
+assert '#phone::before' in _aero and 'mask-image:linear-gradient(180deg,#000 35%,transparent)' in _aero
+assert 'height:calc(env(safe-area-inset-top,0px) + 10px)' in _aero  # margin only, no UI overlap
+assert 'rgba(255,255,255,.62)' not in _aero  # search pill not frosted/blurred
 assert '#phone .psearch{position:relative;z-index:2' in _aero
 assert '@media (prefers-color-scheme:dark)' in _aero
 assert 'name="color-scheme" content="light dark"' in _aero
