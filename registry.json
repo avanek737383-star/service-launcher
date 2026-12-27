@@ -339,6 +339,20 @@
       "type": "Tools"
     },
     {
+      "desc": "Android 16 emulator on FREEHPGAMER, streamed \u2014 separated from Cloud Gaming",
+      "health": "http://127.0.0.1:8130/health",
+      "host": "nuc",
+      "icon": "\ud83e\udd16",
+      "id": "android-vm",
+      "keywords": "android vm emulator modern phone android 16 virtual machine",
+      "name": "Modern Android VM",
+      "origin": "NUC + FREEHPGAMER",
+      "path": "/?system=android",
+      "port": 8490,
+      "start": "On the NUC: sudo rc-service cloud-gaming-hub restart; emulator runs on FREEHPGAMER via the PC agent",
+      "type": "VM"
+    },
+    {
       "desc": "Stream the ONEFIVE library, no phone copies",
       "health": "http://127.0.0.1:8116/api/stats",
       "host": "nuc",

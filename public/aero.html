@@ -141,7 +141,9 @@ body.dragging #dragshield{display:block}
 #pgridwrap{flex:1;overflow:hidden;position:relative}
 #pgrid{display:flex;height:100%;transition:transform .28s ease}
 .ppage{flex:0 0 100%;display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:6px 2px;padding:12px 10px}
-.papp{background:none;border:0;color:#fff;text-shadow:0 1px 3px rgba(0,30,60,.85);padding:6px 0 4px;min-height:78px;border-radius:14px}
+.papp{background:none;border:0;color:#fff;text-shadow:0 1px 3px rgba(0,30,60,.85);padding:6px 0 4px;min-height:78px;border-radius:14px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.papp .ic,.papp .lb{pointer-events:none}
+.papp.pressing .ic{transform:scale(.92)}
 .papp:active{background:rgba(255,255,255,.3)}
 .papp .ic{width:54px;height:54px;margin:0 auto;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:29px;line-height:1;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(190,225,250,.55));box-shadow:0 4px 12px rgba(8,40,80,.35),inset 0 1px 0 #fff;position:relative}
 .papp .lb{font-size:11px;margin-top:4px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -672,19 +674,30 @@ $('pgrid').style.transform=`translateX(-${page*100}%)`;
 let dock=state.pins.slice(0,4).map(byId).filter(Boolean);
 $('pdock').innerHTML=dock.map(papp).join('');
 document.querySelectorAll('#phone .papp').forEach(b=>{
-let s=byId(b.dataset.id),timer=null;
-b.onclick=()=>launch(s);
-b.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{
+let s=byId(b.dataset.id),timer=null,sx=0,sy=0,longPressed=false;
+/* Tap launches; long-press (700ms, finger still) pins. Andrew Dec 27
+   2026 hitbox: grid taps did nothing, holding only got the pin dialog. */
+b.onclick=()=>{if(longPressed){longPressed=false;return}launch(s)};
+b.oncontextmenu=e=>e.preventDefault();
+b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;longPressed=false;
+b.classList.add('pressing');
+timer=setTimeout(()=>{longPressed=true;b.classList.remove('pressing');
 let pinned=state.pins.includes(s.id);
 if(confirm((pinned?'Unpin ':'Pin ')+s.name+(pinned?' from':' to')+' the dock/taskbar?'))
-api(pinned?'unpin':'pin',{id:s.id})},650)});
-['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)))})}
+api(pinned?'unpin':'pin',{id:s.id})},700)});
+b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12){clearTimeout(timer);b.classList.remove('pressing')}});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{clearTimeout(timer);b.classList.remove('pressing')}))})}
 let touchX=null;
 $('pgridwrap').addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true});
 $('pgridwrap').addEventListener('touchend',e=>{if(touchX===null)return;
 let dx=e.changedTouches[0].clientX-touchX;let max=Math.ceil(services.length/PER_PAGE)-1;
+let before=page;
 if(dx<-45)page=Math.min(max,page+1);if(dx>45)page=Math.max(0,page-1);
-touchX=null;renderPhone()},{passive:true});
+touchX=null;
+/* Only re-render on a real page change: rebuilding the grid on every
+   touchend destroyed the tapped button before its click fired, so
+   grid icons never launched (Andrew Dec 27 2026, Earth & Mars). */
+if(page!==before)renderPhone()},{passive:true});
 function closeSheet(){$('psheet').classList.remove('open')}
 function openSheet(html){$('psheet').classList.add('open');if(html!==undefined)$('presults').innerHTML=html}
 function renderPhoneResults(){if(!$('psheet').classList.contains('open')||!$('pq').value.trim())return;
