@@ -299,7 +299,7 @@ def semantic_search(q):
 AERO_STATE = ROOT/'aero-state.json'
 _aero_lock = threading.Lock()
 AERO_DEFAULT = {'pins':['jukebox','jellyfin','bark-counter','porch-camera'],
-                'usage':{},'recent':[],'positions':{},'geometry':{}}
+                'usage':{},'recent':[],'positions':{},'geometry':{},'order':[]}
 def aero_load():
     try:
         d=json.loads(AERO_STATE.read_text())
@@ -339,6 +339,13 @@ def aero_apply(action, data):
             st['positions']={k:{'x':float(v['x']),'y':float(v['y'])}
                 for k,v in pos.items() if k in reg and isinstance(v,dict)
                 and isinstance(v.get('x'),(int,float)) and isinstance(v.get('y'),(int,float))}
+        elif action=='order':
+            # phone jiggle-mode rearrange (Andrew Dec 27 2026): full
+            # custom icon order, server-persisted like pins.
+            seen=[]
+            for x in (data.get('order') or []):
+                if x in reg and x not in seen: seen.append(x)
+            st['order']=seen
         else: return None
         st['pins']=[x for x in st['pins'] if x in reg][:12]
         aero_save(st); return st

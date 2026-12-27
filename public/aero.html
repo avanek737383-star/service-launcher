@@ -138,17 +138,28 @@ body.dragging #dragshield{display:block}
 /* ---------- phone-in-phone (unchanged functionally) ---------- */
 #phone{display:none;position:absolute;inset:0;height:100lvh;flex-direction:column;z-index:10}
 #phone .psearch{margin:calc(env(safe-area-inset-top,0px) + 28px) 14px 4px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:24px;padding:10px 16px;box-shadow:0 4px 16px rgba(8,40,80,.3);color:#5a7186;font-size:15px;border:0;width:calc(100% - 84px);text-align:left}
-#pgridwrap{flex:1;overflow:hidden;position:relative}
-#pgrid{display:flex;height:100%;transition:transform .28s ease}
+#pgridwrap{flex:1;overflow:hidden;position:relative;touch-action:none}
+#pgrid{display:flex;height:100%;will-change:transform}
+#pgrid.snap{transition:transform .32s cubic-bezier(.22,.9,.3,1)}
 .ppage{flex:0 0 100%;display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:6px 2px;padding:20px 10px 8px}
-.papp{background:none;border:0;color:#fff;text-shadow:0 1px 3px rgba(0,30,60,.85);padding:6px 0 4px;min-height:78px;border-radius:14px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.papp{position:relative;background:none;border:0;color:#fff;text-shadow:0 1px 3px rgba(0,30,60,.85);padding:6px 0 4px;min-height:78px;border-radius:14px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .papp .ic,.papp .lb{pointer-events:none}
 .papp.pressing .ic{transform:scale(.92)}
-.papp:active{background:rgba(255,255,255,.3)}
+.papp.pressing{background:rgba(255,255,255,.3)}
 .papp .ic{width:54px;height:54px;margin:0 auto;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:29px;line-height:1;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(190,225,250,.55));box-shadow:0 4px 12px rgba(8,40,80,.35),inset 0 1px 0 #fff;position:relative}
 .papp .lb{font-size:11px;margin-top:4px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .papp.off{opacity:.55}.papp.off .ic{filter:grayscale(.8)}
 .papp .sd{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+@keyframes jiggle{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+#phone.jiggling .papp{animation:jiggle .16s ease-in-out infinite alternate}
+#phone.jiggling .papp:nth-child(even){animation-delay:-.08s}
+#phone.jiggling .papp.dragsrc{opacity:.25;animation:none}
+.papp .pinb{position:absolute;top:2px;left:calc(50% - 38px);z-index:3;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.9);background:rgba(10,50,100,.75);color:#fff;font-size:13px;line-height:1;display:none;place-items:center;padding:0}
+#phone.jiggling .papp .pinb{display:grid}
+.papp .pinb.on{background:#2a7fd4}
+#dragclone{position:fixed;z-index:80;pointer-events:none;width:84px;margin:-42px 0 0 -42px;text-align:center;color:#fff;text-shadow:0 1px 3px rgba(0,30,60,.85);transform:scale(1.12)}
+#dragclone .ic{width:54px;height:54px;margin:0 auto;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:29px;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(190,225,250,.65));box-shadow:0 12px 28px rgba(8,40,80,.5),inset 0 1px 0 #fff}
+#dragclone .lb{font-size:11px;margin-top:4px}
 #pdots{display:flex;gap:7px;justify-content:center;padding:4px}
 #pdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}
 #pdots i.on{background:#fff}
@@ -344,7 +355,7 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 if(params.get('mode')==='phone')document.body.classList.add('force-phone');
 if(params.get('mode')==='desktop')document.body.classList.add('force-desktop');
-let services=[],state={pins:[],usage:{},recent:[],positions:{},geometry:{}},opened=new Set(),query='',semantic={},semFor='',page=0,startView='pinned';
+let services=[],state={pins:[],usage:{},recent:[],positions:{},geometry:{},order:[]},opened=new Set(),query='',semantic={},semFor='',page=0,startView='pinned';
 const byId=id=>services.find(s=>s.id===id)||(id==='__taskmgr'?{id:'__taskmgr',name:'Task Manager',icon:'📊'}:undefined);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(action,data){try{let r=await fetch('/api/aero-state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
@@ -664,46 +675,112 @@ c.querySelectorAll('button').forEach(b=>b.onclick=()=>{c.style.display='none';
 if(b.dataset.a==='open')launch(s);else api(pinned?'unpin':'pin',{id:s.id})})}
 /* ---------- phone ---------- */
 const PER_PAGE=24;
-function papp(s){return`<button class="papp ${s.online?'':'off'}" data-id="${s.id}">
+let jiggle=false,suppressClickUntil=0;
+function phoneOrder(){let ord=(state.order||[]).filter(id=>byId(id));
+let rest=services.filter(s=>!ord.includes(s.id)).sort((a,b)=>a.name.localeCompare(b.name)).map(s=>s.id);
+return [...ord,...rest]}
+function papp(s){let pinned=state.pins.includes(s.id);
+return`<button class="papp ${s.online?'':'off'}" data-id="${s.id}">
+<span class="pinb ${pinned?'on':''}" data-pin="${s.id}" title="${pinned?'Unpin':'Pin'}">${pinned?'📌':'＋'}</span>
 <div class="ic"><span class="em">${esc(s.icon||'🧩')}</span><span class="sd" style="background:${s.state==='busy'?'#ffb020':s.online?'#5ee05e':'#e5484d'}"></span></div>
 <div class="lb">${esc(s.name)}</div></button>`}
-function renderPhone(){let sorted=services.slice().sort((a,b)=>a.name.localeCompare(b.name));
+function setPageTransform(dx){let max=Math.max(0,Math.ceil(services.length/PER_PAGE)-1);
+let rubber=(page===0&&dx>0)||(page===max&&dx<0)?dx*.35:dx;
+$('pgrid').style.transform=`translateX(calc(${-page*100}% + ${rubber}px))`}
+function renderPhone(){let sorted=phoneOrder().map(byId).filter(Boolean);
 let pages=[];for(let i=0;i<sorted.length;i+=PER_PAGE)pages.push(sorted.slice(i,i+PER_PAGE));
+page=Math.max(0,Math.min(page,pages.length-1));
 $('pgrid').innerHTML=pages.map(pg=>`<div class="ppage">${pg.map(papp).join('')}</div>`).join('');
 $('pdots').innerHTML=pages.map((_,i)=>`<i class="${i===page?'on':''}"></i>`).join('');
-$('pgrid').style.transform=`translateX(-${page*100}%)`;
+setPageTransform(0);
 let dock=state.pins.slice(0,4).map(byId).filter(Boolean);
 $('pdock').innerHTML=dock.map(papp).join('');
 document.querySelectorAll('#phone .papp').forEach(b=>{
-let s=byId(b.dataset.id),timer=null,sx=0,sy=0,longPressed=false;
-/* Tap launches; long-press (700ms, finger still) pins. Andrew Dec 27
-   2026 hitbox: grid taps did nothing, holding only got the pin dialog. */
-b.onclick=()=>{if(longPressed){longPressed=false;return}launch(s)};
-b.oncontextmenu=e=>e.preventDefault();
-b.addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;longPressed=false;
-b.classList.add('pressing');
-timer=setTimeout(()=>{longPressed=true;b.classList.remove('pressing');
-let pinned=state.pins.includes(s.id);
-if(confirm((pinned?'Unpin ':'Pin ')+s.name+(pinned?' from':' to')+' the dock/taskbar?'))
-api(pinned?'unpin':'pin',{id:s.id})},700)});
-let cancelPress=e=>{let t=e.touches?e.touches[0]:e;if(Math.hypot(t.clientX-sx,t.clientY-sy)>12){clearTimeout(timer);b.classList.remove('pressing')}};
-b.addEventListener('pointermove',cancelPress);
-/* iOS pointermove is unreliable mid-swipe; touchmove is the cancel that
-   actually fires when a page swipe starts on an icon (Andrew Dec 27
-   2026 ~6:11 PM: swipe must never trigger the pin dialog). */
-b.addEventListener('touchmove',cancelPress,{passive:true});
-['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{clearTimeout(timer);b.classList.remove('pressing')}))})}
-let touchX=null;
-$('pgridwrap').addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true});
-$('pgridwrap').addEventListener('touchend',e=>{if(touchX===null)return;
-let dx=e.changedTouches[0].clientX-touchX;let max=Math.ceil(services.length/PER_PAGE)-1;
-let before=page;
-if(dx<-45)page=Math.min(max,page+1);if(dx>45)page=Math.max(0,page-1);
-touchX=null;
-/* Only re-render on a real page change: rebuilding the grid on every
-   touchend destroyed the tapped button before its click fired, so
-   grid icons never launched (Andrew Dec 27 2026, Earth & Mars). */
-if(page!==before)renderPhone()},{passive:true});
+let s=byId(b.dataset.id);
+b.onclick=e=>{if(Date.now()<suppressClickUntil)return;
+if(e.target.dataset&&e.target.dataset.pin){api(state.pins.includes(s.id)?'unpin':'pin',{id:s.id});return}
+if(jiggle)return;launch(s)};
+b.oncontextmenu=e=>e.preventDefault()})}
+function setJiggle(on){jiggle=on;$('phone').classList.toggle('jiggling',on);
+if(on&&navigator.vibrate)navigator.vibrate(15)}
+/* Live-drag paging + jiggle rearrange (Andrew Dec 27 2026 ~6:18 PM):
+   pages follow the finger with partial peek and snap on release like
+   iOS/Android (was swipe-then-jump on touchend); any real movement
+   kills the press highlight + long-press timer so holding-to-swipe
+   never paints a hitbox or pin dialog; long-press still = jiggle
+   mode, drag icons to rearrange (order persisted server-side),
+   📌/＋ badge pins/unpins, tap background exits jiggle. */
+let gst=null;
+function gApp(e){return e.target.closest?e.target.closest('.papp'):null}
+$('pgridwrap').addEventListener('touchstart',e=>{let t=e.touches[0],b=gApp(e);
+gst={x:t.clientX,y:t.clientY,lx:t.clientX,lt:Date.now(),vx:0,moved:false,paging:false,
+btn:b,id:b?b.dataset.id:null,clone:null,edgeTimer:null};
+if(b&&!jiggle)b.classList.add('pressing');
+gst.timer=setTimeout(()=>{if(!gst||gst.moved)return;
+suppressClickUntil=Date.now()+600;
+if(gst.btn)gst.btn.classList.remove('pressing');
+setJiggle(true)},550)},{passive:true});
+$('pgridwrap').addEventListener('touchmove',e=>{if(!gst)return;let t=e.touches[0];
+let dx=t.clientX-gst.x,dy=t.clientY-gst.y,now=Date.now();
+if(now>gst.lt)gst.vx=(t.clientX-gst.lx)/(now-gst.lt);
+gst.lx=t.clientX;gst.lt=now;
+if(!gst.moved&&Math.hypot(dx,dy)>9){gst.moved=true;clearTimeout(gst.timer);
+document.querySelectorAll('#phone .papp.pressing').forEach(x=>x.classList.remove('pressing'));
+if(jiggle&&gst.id)startIconDrag(t)}
+if(!gst.moved)return;
+e.preventDefault();
+if(gst.clone){moveIconDrag(t);return}
+if(Math.abs(dx)>Math.abs(dy)){gst.paging=true;$('pgrid').classList.remove('snap');setPageTransform(dx)}},{passive:false});
+function gEnd(e){if(!gst)return;let g=gst;gst=null;clearTimeout(g.timer);clearTimeout(g.edgeTimer);
+document.querySelectorAll('#phone .papp.pressing').forEach(x=>x.classList.remove('pressing'));
+if(g.clone){endIconDrag();suppressClickUntil=Date.now()+400;return}
+if(g.paging){let t=e.changedTouches[0],dx=t.clientX-g.x;
+let max=Math.max(0,Math.ceil(services.length/PER_PAGE)-1),w=$('pgridwrap').clientWidth||innerWidth;
+if(dx<-w*.18||g.vx<-.35)page=Math.min(max,page+1);
+else if(dx>w*.18||g.vx>.35)page=Math.max(0,page-1);
+$('pgrid').classList.add('snap');setPageTransform(0);
+document.querySelectorAll('#pdots i').forEach((d,i)=>d.classList.toggle('on',i===page));
+suppressClickUntil=Date.now()+400;return}
+if(!g.moved&&jiggle&&!g.btn)setJiggle(false)}
+$('pgridwrap').addEventListener('touchend',gEnd,{passive:true});
+$('pgridwrap').addEventListener('touchcancel',gEnd,{passive:true});
+function startIconDrag(t){let s=byId(gst.id);if(!s)return;
+let c=document.createElement('div');c.id='dragclone';
+c.innerHTML=`<div class="ic"><span class="em">${esc(s.icon||'🧩')}</span></div><div class="lb">${esc(s.name)}</div>`;
+document.body.appendChild(c);gst.clone=c;moveIconDrag(t);
+let src=document.querySelector(`#pgrid .papp[data-id="${gst.id}"]`);
+if(src)src.classList.add('dragsrc')}
+function moveIconDrag(t){let c=gst.clone;if(!c)return;
+c.style.left=t.clientX+'px';c.style.top=t.clientY+'px';
+let wrap=$('pgridwrap').getBoundingClientRect();
+/* hover at screen edge in jiggle: flip page after a beat */
+clearTimeout(gst.edgeTimer);
+let max=Math.max(0,Math.ceil(services.length/PER_PAGE)-1);
+if(t.clientX<wrap.left+36&&page>0||t.clientX>wrap.right-36&&page<max){
+gst.edgeTimer=setTimeout(()=>{page+=t.clientX<wrap.left+36?-1:1;
+$('pgrid').classList.add('snap');renderPhone();markDragSrc()},550)}
+/* insertion index from the cell under the finger on this page */
+let pg=document.querySelectorAll('.ppage')[page];if(!pg)return;
+let cells=[...pg.querySelectorAll('.papp')];if(!cells.length)return;
+let best=0,bd=1e18;
+cells.forEach((cell,i)=>{let r=cell.getBoundingClientRect();
+let d=Math.hypot(t.clientX-(r.left+r.width/2),t.clientY-(r.top+r.height/2));
+if(d<bd){bd=d;best=i}});
+let ord=phoneOrder(),from=ord.indexOf(gst.id),to=page*PER_PAGE+best;
+to=Math.max(0,Math.min(ord.length-1,to));
+if(from>=0&&to!==from){ord.splice(from,1);ord.splice(to,0,gst.id);
+state.order=ord;renderPhone();markDragSrc()}}
+function markDragSrc(){let src=document.querySelector(`#pgrid .papp[data-id="${gst&&gst.id}"]`);
+if(src)src.classList.add('dragsrc')}
+function endIconDrag(){if(gst&&gst.clone)gst.clone.remove();
+document.querySelectorAll('.papp.dragsrc').forEach(x=>x.classList.remove('dragsrc'));
+api('order',{order:phoneOrder()})}
+/* dock: long-press enters jiggle too; tap background there exits */
+let dockTimer=null;
+$('pdock').addEventListener('touchstart',e=>{let b=gApp(e);
+dockTimer=setTimeout(()=>{suppressClickUntil=Date.now()+600;setJiggle(true)},550)},{passive:true});
+['touchend','touchmove','touchcancel'].forEach(ev=>
+$('pdock').addEventListener(ev,()=>clearTimeout(dockTimer),{passive:true}));
 function closeSheet(){$('psheet').classList.remove('open')}
 function openSheet(html){$('psheet').classList.add('open');if(html!==undefined)$('presults').innerHTML=html}
 function renderPhoneResults(){if(!$('psheet').classList.contains('open')||!$('pq').value.trim())return;
@@ -714,7 +791,7 @@ $('psearchbtn').onclick=()=>{openSheet('');setTimeout(()=>$('pq').focus(),40)};
 $('pq').addEventListener('input',e=>{scheduleSemantic(e.target.value);renderPhoneResults()});
 $('pq').addEventListener('keydown',e=>{if(e.key==='Enter'){let r=results($('pq').value);if(r.length)launch(r[0].s)}});
 document.querySelectorAll('#pnav button').forEach(b=>{let t;b.addEventListener('pointerdown',()=>{clearTimeout(t);b.classList.add('pressed')});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{t=setTimeout(()=>b.classList.remove('pressed'),180)}))});
-$('nav-home').onclick=()=>{closeSheet();backgroundAll();page=0;renderPhone()};
+$('nav-home').onclick=()=>{closeSheet();setJiggle(false);backgroundAll();page=0;$('pgrid').classList.add('snap');renderPhone()};
 function recentsHTML(){let open=[...instances.values()];
 let head='<h4 style="margin:4px">Open now</h4>';
 if(!open.length)return head+'<p>Nothing open. Launch a service and it stays alive here — music keeps playing while you use another app.</p>';
