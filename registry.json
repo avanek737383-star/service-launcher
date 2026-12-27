@@ -621,6 +621,19 @@
       "type": "Explore"
     },
     {
+      "desc": "10 browser games \u2014 Madalin Stunt Cars 2/3, Drift Hunters, Slope, Run 3 + more",
+      "health": "http://127.0.0.1:8105/",
+      "host": "nuc",
+      "icon": "\ud83d\udd79\ufe0f",
+      "id": "webgl-arcade",
+      "keywords": "webgl arcade games madalin stunt cars drift hunters slope run 3 moto x3m retro bowl tunnel rush pixel gun warfare unity browser play",
+      "name": "WebGL Arcade",
+      "origin": "NUC",
+      "port": 8454,
+      "start": "On the NUC: sudo rc-service nginx restart (serves ONEFIVE Gamez-UnityLocal)",
+      "type": "Fun"
+    },
+    {
       "desc": "Windows 11 VM on FREEHPGAMER, touch-streamed",
       "health": "http://127.0.0.1:8494/api/health",
       "host": "nuc",
