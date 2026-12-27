@@ -685,7 +685,12 @@ timer=setTimeout(()=>{longPressed=true;b.classList.remove('pressing');
 let pinned=state.pins.includes(s.id);
 if(confirm((pinned?'Unpin ':'Pin ')+s.name+(pinned?' from':' to')+' the dock/taskbar?'))
 api(pinned?'unpin':'pin',{id:s.id})},700)});
-b.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12){clearTimeout(timer);b.classList.remove('pressing')}});
+let cancelPress=e=>{let t=e.touches?e.touches[0]:e;if(Math.hypot(t.clientX-sx,t.clientY-sy)>12){clearTimeout(timer);b.classList.remove('pressing')}};
+b.addEventListener('pointermove',cancelPress);
+/* iOS pointermove is unreliable mid-swipe; touchmove is the cancel that
+   actually fires when a page swipe starts on an icon (Andrew Dec 27
+   2026 ~6:11 PM: swipe must never trigger the pin dialog). */
+b.addEventListener('touchmove',cancelPress,{passive:true});
 ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>{clearTimeout(timer);b.classList.remove('pressing')}))})}
 let touchX=null;
 $('pgridwrap').addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true});
