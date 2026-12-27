@@ -237,7 +237,8 @@ background:linear-gradient(180deg,#f3b49a,#e8835f 42%,#d8542e 55%,#c7431f);text-
 body.peeking .win{pointer-events:none}
 .win.peek-ghost{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(20,60,105,.35)}
 .win.peek-ghost iframe,.win.peek-ghost .tm,.win.peek-ghost .procinfo,.win.peek-ghost .winload,.win.peek-ghost .rz{opacity:0!important}
-.win.peek-ghost .bar{opacity:.55}
+/* Ghost = pure glass outline (Win7): no title, icon, or caption buttons. */
+.win.peek-ghost .bar{opacity:0!important}
 .win.peek-target{visibility:visible!important;pointer-events:none}
 </style></head><body>
 <div id="status"></div>
