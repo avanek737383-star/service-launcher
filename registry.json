@@ -313,6 +313,19 @@
       "type": "Fun"
     },
     {
+      "desc": "Plain-HTTP file drop for ancient devices \u2014 APKs in/out over LAN, no TLS",
+      "health": "http://127.0.0.1:8093/",
+      "host": "nuc",
+      "icon": "\ud83d\uddc4\ufe0f",
+      "id": "legacy-file-vault",
+      "keywords": "legacy file vault apk upload download old android s4 mini kitkat flash ezcast http lan",
+      "name": "Legacy File Vault",
+      "origin": "NUC",
+      "port": 8507,
+      "start": "On the NUC: sudo rc-service legacy-file-vault restart; old devices use http://192.168.0.202:8093/ on LAN",
+      "type": "Home"
+    },
+    {
       "desc": "Bubble level \u2014 flat, edge & plumb, XYZ gravity",
       "health": "http://127.0.0.1:8138/healthz",
       "host": "nuc",
