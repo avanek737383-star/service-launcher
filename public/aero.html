@@ -408,9 +408,18 @@ if(st.classList.contains('open')){renderStart();setTimeout(()=>$('q').focus(),30
 $('q').addEventListener('input',e=>{query=e.target.value;scheduleSemantic(query);renderStart()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){let r=results(query);if(r.length)launch(r[0].s)}
 if(e.key==='Escape'){closeStart()}});
-document.addEventListener('click',e=>{if(e.target.id==='desktop')document.querySelectorAll('.dicon.sel').forEach(x=>x.classList.remove('sel'));
-if(!$('start').contains(e.target)&&e.target.id!=='orb')closeStart();
-if(!$('ctx').contains(e.target))$('ctx').style.display='none'});
+document.addEventListener('click',e=>{if(e.target.id==='desktop')document.querySelectorAll('.dicon.sel').forEach(x=>x.classList.remove('sel'))});
+document.addEventListener('pointerdown',e=>{
+if(!$('start').contains(e.target)&&!$('orb').contains(e.target))closeStart();
+if(!$('ctx').contains(e.target))$('ctx').style.display='none'},true);
+/* Clicks inside an app iframe never reach this document, so they would
+   leave Start open (Andrew Dec 27, Router). Iframe focus + window blur
+   are the parent-visible signals that the click landed in an app. */
+function iframeFocus(e){if(e.target.tagName==='IFRAME'){closeStart();$('ctx').style.display='none'}}
+document.addEventListener('focusin',iframeFocus);
+document.addEventListener('focus',iframeFocus,true);
+addEventListener('blur',()=>setTimeout(()=>{let a=document.activeElement;
+if(a&&a.tagName==='IFRAME'){closeStart();$('ctx').style.display='none'}},0));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeStart();closeSheet();$('ctx').style.display='none'}});
 $('showdesk').onclick=()=>backgroundAll();
 $('r-all').onclick=()=>{query='';$('q').value='';startView='all';renderStart()};
