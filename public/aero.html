@@ -156,11 +156,12 @@ body.dragging #dragshield{display:block}
 background:linear-gradient(180deg,rgba(210,238,255,.5),rgba(110,180,235,.38) 45%,rgba(30,85,150,.5));
 backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);
 border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(4,32,72,.5),inset 0 1px 0 rgba(255,255,255,.85)}
-#pnav{display:flex;justify-content:space-around;align-items:center;
+#pnav{display:flex;justify-content:center;gap:72px;align-items:center;
 background:linear-gradient(180deg,rgba(160,215,250,.45),rgba(52,110,175,.55) 30%,rgba(14,48,96,.72));
 backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);
 border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -6px 24px rgba(4,32,72,.45),inset 0 1px 0 rgba(255,255,255,.7);padding:6px 0 max(calc(env(safe-area-inset-bottom,0px) - 18px),4px);position:relative;z-index:50}
-#pnav button{background:none;border:0;color:#e8f2fb;font-size:19px;min-width:72px;min-height:36px}
+#pnav button{background:none;border:0;border-radius:20px;color:#e8f2fb;font-size:19px;min-width:96px;min-height:40px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .12s ease,background .12s ease,box-shadow .12s ease,text-shadow .12s ease}
+#pnav button:active,#pnav button.pressed{transform:scale(.82);background:radial-gradient(ellipse at center,rgba(255,255,255,.55),rgba(140,205,255,.28) 55%,rgba(140,205,255,0) 78%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 18px rgba(150,215,255,.65);text-shadow:0 0 10px rgba(255,255,255,.95)}
 #psheet{position:absolute;inset:0;background:rgba(240,248,255,.97);z-index:40;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px}
 #psheet.open{display:flex}
 #pq{width:100%;padding:12px 16px;border-radius:24px;border:1px solid #a9cbe8;font-size:16px;outline:none}
@@ -334,7 +335,7 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 <div id="pdots"></div>
 <div id="pdock" class="glass"></div>
 <button id="phone-awake" aria-label="Awake: keep screen on" title="Awake: keep screen on" aria-pressed="false"><span class="em">☀</span></button>
-<div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-home" aria-label="Home">○</button><button id="nav-back" aria-label="Back">◁</button></div>
+<div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-home" aria-label="Home">○</button></div>
 <div id="psheet"><input id="pq" placeholder="Search services" autocomplete="off"><div id="presults"></div></div>
 </div>
 
@@ -712,8 +713,8 @@ $('presults').querySelectorAll('.srow').forEach(b=>b.onclick=()=>launch(byId(b.d
 $('psearchbtn').onclick=()=>{openSheet('');setTimeout(()=>$('pq').focus(),40)};
 $('pq').addEventListener('input',e=>{scheduleSemantic(e.target.value);renderPhoneResults()});
 $('pq').addEventListener('keydown',e=>{if(e.key==='Enter'){let r=results($('pq').value);if(r.length)launch(r[0].s)}});
+document.querySelectorAll('#pnav button').forEach(b=>{let t;b.addEventListener('pointerdown',()=>{clearTimeout(t);b.classList.add('pressed')});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{t=setTimeout(()=>b.classList.remove('pressed'),180)}))});
 $('nav-home').onclick=()=>{closeSheet();backgroundAll();page=0;renderPhone()};
-$('nav-back').onclick=()=>{if($('psheet').classList.contains('open'))closeSheet();else if(foreground){backgroundAll()}else if(page>0){page--;renderPhone()}};
 function recentsHTML(){let open=[...instances.values()];
 let head='<h4 style="margin:4px">Open now</h4>';
 if(!open.length)return head+'<p>Nothing open. Launch a service and it stays alive here — music keeps playing while you use another app.</p>';
