@@ -53,6 +53,19 @@
       "type": "Explore"
     },
     {
+      "desc": "Neighbor dog bark counter \u2014 lifetime barks, tachometer, peak hour",
+      "health": "http://127.0.0.1:8140/healthz",
+      "host": "nuc",
+      "icon": "\ud83d\udc3e",
+      "id": "bark-counter",
+      "keywords": "bark dog neighbor counter count barks microphone listen stats",
+      "name": "Bark Counter",
+      "origin": "NUC",
+      "port": 8506,
+      "start": "On the NUC: sudo rc-service bark-counter restart",
+      "type": "Fun"
+    },
+    {
       "desc": "Study Reader",
       "health": "http://127.0.0.1:8092/",
       "host": "nuc",

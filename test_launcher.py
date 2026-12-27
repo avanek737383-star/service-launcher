@@ -123,7 +123,7 @@ assert html.count("showToast('Screen Awake")==2  # toggle only, not visibilitych
 # still tappable (online stays True); red stays offline-only. Signal:
 # PC agent gpu-busy flag / running game, so
 # Folding@home filler alone never reads busy.
-assert len(r["services"])==47  # 46 + Snow Globe Dec 24, 2026
+assert len(r["services"])==48  # 47 + Bark Counter Dec 27, 2026
 assert server.busy_reason({'gpu_flag':True,'gpu':'g, 2 %, 460 MiB, 4096 MiB'})
 assert server.busy_reason({'running':{'system':'cemu'}})
 # v1.0.24 (Andrew, Dec 16 10:21 PM): VRAM alone is NOT busy - resident
@@ -307,7 +307,7 @@ print('porch camera card ok')
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.0.62"
+assert open("VERSION").read().strip()=="1.0.63"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
