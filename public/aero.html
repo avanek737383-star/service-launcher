@@ -207,6 +207,38 @@ background:linear-gradient(180deg,rgba(255,240,180,.75),rgba(215,160,40,.6))}
 .tm .meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#7ee787,#2ea043)}
 .tm .kv{display:grid;grid-template-columns:auto auto;gap:2px 14px}
 .tm .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.tm .statusbar{justify-content:center;text-align:center}
+.tm tr.selrow td{background:#cce8ff!important}
+.tm tr[data-pid]{cursor:default}
+.procinfo{flex:1;display:flex;flex-direction:column;background:#f0f0f0;border:1px solid rgba(20,60,105,.55);box-shadow:0 0 0 1px rgba(255,255,255,.55);color:#000;font-size:12px;min-height:0}
+.procinfo .page{flex:1;background:#fff;border:1px solid #a0a0a0;margin:8px;padding:12px;overflow:auto;min-height:0}
+.procinfo .kv{display:grid;grid-template-columns:auto 1fr;gap:5px 16px;align-items:start}
+.procinfo .kv span{color:#444;white-space:nowrap}
+.procinfo .kv b{font-weight:600;font-variant-numeric:tabular-nums;word-break:break-all}
+.procinfo .btns{display:flex;gap:8px;justify-content:flex-end;padding:0 8px 8px}
+/* ---------- taskbar hover preview + Aero Peek (Win7) ---------- */
+#peek{position:absolute;bottom:44px;z-index:70;width:212px;padding:7px 8px 8px;border-radius:7px;display:none;
+background:linear-gradient(180deg,rgba(225,244,255,.62),rgba(150,205,245,.48) 48%,rgba(110,175,230,.52));
+backdrop-filter:blur(16px) saturate(1.65);-webkit-backdrop-filter:blur(16px) saturate(1.65);
+border:1px solid rgba(255,255,255,.85);box-shadow:0 14px 40px rgba(4,32,72,.55),inset 0 1px 0 rgba(255,255,255,.9);cursor:pointer}
+#peek.show{display:block}
+#peek .ph{display:flex;align-items:center;gap:6px;font-size:12px;color:#0b2a44;padding:1px 2px 6px;text-shadow:0 0 8px rgba(255,255,255,.9)}
+#peek .ph .pt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#peek .px{width:24px;height:17px;padding:0;display:grid;place-items:center;font-size:10px;line-height:1;color:#fff;border:1px solid rgba(255,255,255,.85);border-radius:0 4px 4px 4px;opacity:0;transition:opacity .12s ease;
+background:linear-gradient(180deg,#f3b49a,#e8835f 42%,#d8542e 55%,#c7431f);text-shadow:0 1px 2px rgba(90,10,0,.7)}
+#peek:hover .px,#peek:focus-within .px{opacity:1}
+#peek .px:hover{background:linear-gradient(180deg,#ffc4ab,#f5986f 42%,#ee6a3d 55%,#dd5227);box-shadow:0 0 12px rgba(255,140,90,.95)}
+#peek .thumb{position:relative;margin:0 auto;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(220,240,253,.88));border:1px solid rgba(20,60,105,.5);border-radius:3px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#12334f}
+#peek .thumb .tic{font-size:40px;line-height:1;filter:drop-shadow(0 3px 4px rgba(0,26,60,.4))}
+#peek .thumb .tstate{font-size:11px;color:#3d6488}
+#peek .hint{font-size:10.5px;color:#2a5a86;text-align:center;padding-top:5px;text-shadow:0 0 7px rgba(255,255,255,.95)}
+/* Peek: hovered window stays live/solid, every other window becomes a
+   transparent outline so the desktop shows through (Win7 Aero Peek). */
+body.peeking .win{pointer-events:none}
+.win.peek-ghost{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(20,60,105,.35)}
+.win.peek-ghost iframe,.win.peek-ghost .tm,.win.peek-ghost .procinfo,.win.peek-ghost .winload,.win.peek-ghost .rz{opacity:0!important}
+.win.peek-ghost .bar{opacity:.55}
+.win.peek-target{visibility:visible!important;pointer-events:none}
 </style></head><body>
 <div id="status"></div>
 <div id="desktop"></div><div id="windows"></div>
@@ -255,7 +287,7 @@ background:linear-gradient(180deg,rgba(255,240,180,.75),rgba(215,160,40,.6))}
 <button id="r-open">Open now</button><button id="r-refresh">Refresh status</button>
 </div></div>
 <div id="searchbar"><input id="q" placeholder="Search programs and files" autocomplete="off"></div></div>
-<div id="ctx"></div><div id="dragshield"></div>
+<div id="ctx"></div><div id="peek" role="button" aria-label="Window preview"></div><div id="dragshield"></div>
 
 <div id="phone">
 <button class="psearch" id="psearchbtn"><span class="em">🔍</span>&nbsp; Search services</button>
@@ -278,6 +310,13 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 async function api(action,data){try{let r=await fetch('/api/aero-state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
 if(r.ok){state=await r.json();renderAll()}}catch(e){}}
 const instances=new Map();let zTop=20,foreground=null;let mru=[];
+/* Single z-order/focus path (Andrew Dec 27 iframe focus curse): every
+   raise goes through here so foreground, MRU, z-index and the taskbar
+   can never disagree. */
+function bringToFront(id){let inst=instances.get(id);if(!inst)return;
+foreground=id;touchMRU(id);
+inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
+renderTaskbar()}
 function touchMRU(id){mru=[id,...mru.filter(x=>x!==id)]}
 const NO_EMBED=new Set(['printer']);
 function isPhone(){return document.body.classList.contains('force-phone')||innerWidth<=760}
@@ -287,7 +326,9 @@ openInstance(s)}
 function openInstance(s){let inst=instances.get(s.id);
 if(!inst){let el=document.createElement('div');
 let frame='<iframe src="'+esc(s.url)+'" allow="autoplay; microphone; camera; fullscreen; clipboard-write" title="'+esc(s.name)+'"></iframe>';
-if(isPhone()){el.className='pinst launching';el.innerHTML=frame;$('phone').appendChild(el)}
+el.dataset.id=s.id;
+if(isPhone()){el.className='pinst launching';el.innerHTML=frame;$('phone').appendChild(el);
+el.addEventListener('pointerdown',()=>{if(foreground!==s.id)bringToFront(s.id)},true)}
 else{el.className='win';let n=instances.size;
 let g=(state.geometry||{})[s.id];
 if(g){el.style.left=Math.max(0,Math.min(g.x,innerWidth-160))+'px';
@@ -308,19 +349,22 @@ el.querySelector('[data-w=min]').onclick=()=>minimizeInstance(s.id);
 el.querySelector('[data-w=max]').onclick=()=>toggleMax(s.id);
 el.querySelector('[data-w=close]').onclick=()=>closeInstance(s.id);
 el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='BUTTON')toggleMax(s.id)});
-el.addEventListener('pointerdown',()=>{foreground=s.id;touchMRU(s.id);el.style.zIndex=++zTop;renderTaskbar()},true);
+el.addEventListener('pointerdown',()=>raiseFromShell(s.id),true);
 dragWindow(el,s.id);addResizeHandles(el,s.id);let ld=el.querySelector('.winload'),fr=el.querySelector('iframe');
 let slow=setTimeout(()=>{if(ld&&ld.isConnected)ld.lastElementChild.textContent='Still loading '+s.name+'…'},15000);
 fr.addEventListener('load',()=>{clearTimeout(slow);if(ld)ld.remove();forwardCmdW(fr)})}
 inst={el,s,since:new Date()};instances.set(s.id,inst)}
 let wasHidden=inst.el.classList.contains('hidden');
 foreground=s.id;touchMRU(s.id);inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
+hidePeek();
 if(isPhone()){if(wasHidden)inst.el.classList.add('launching');
 requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('launching')))}
 else if(wasHidden){inst.el.classList.add('restoring');
 requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('restoring')))}
 renderTaskbar()}
 function closeInstance(id){let inst=instances.get(id);if(!inst)return;
+if(peekId===id)hidePeek();
+if(inst.timer){clearInterval(inst.timer);inst.timer=null}
 if(id==='__taskmgr'){clearInterval(tmTimer);tmTimer=null}
 instances.delete(id);mru=mru.filter(x=>x!==id);if(foreground===id)foreground=mru.find(x=>instances.has(x))||null;renderTaskbar();
 if(isPhone()&&!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
@@ -351,7 +395,7 @@ else if(inst.el.classList.contains('hidden'))inst.el.classList.add('hidden');
 else{inst.el.classList.add('minimizing');
 setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}});
 renderTaskbar()}
-function saveGeometry(el,id){if(!id||el.classList.contains('max'))return;
+function saveGeometry(el,id){if(!id||id.startsWith('__procinfo')||el.classList.contains('max'))return;
 api('geometry',{id,geom:{x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}})}
 function addResizeHandles(el,id){for(let dir of['n','s','e','w','ne','nw','se','sw']){
 let h=document.createElement('div');h.className='rz '+dir;h.dataset.dir=dir;
@@ -471,10 +515,17 @@ if(moved)renderDesktop()/* release: re-alphabetize into grid cells */}
 el.addEventListener('pointerup',drop);
 el.addEventListener('pointercancel',drop)}
 function renderTaskbar(){let ids=[...state.pins,...[...instances.keys()].filter(id=>!state.pins.includes(id))];
-$('pins').innerHTML=ids.map(id=>{let s=byId(id);if(!s)return'';
-return`<button class="tbtn ${instances.has(id)?'opened':''} ${foreground===id?'active':''}" data-id="${id}" title="${esc(s.name)}"><span class="em">${esc(s.icon||'🧩')}</span><span class="run"></span></button>`}).join('');
-document.querySelectorAll('.tbtn').forEach(b=>{let s=byId(b.dataset.id);
-b.onclick=()=>{if(s.id==='__taskmgr'){if(foreground===s.id)minimizeInstance(s.id);else openTaskManager()}else if(foreground===s.id&&instances.has(s.id)&&!isPhone())minimizeInstance(s.id);else launch(s)};b.oncontextmenu=e=>{e.preventDefault();if(s.id==='__taskmgr'){let c=$('ctx');c.innerHTML='<button data-a="open">Task Manager</button><button data-a="close">Close window</button>';c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-210)+'px';c.style.top=Math.max(4,innerHeight-84)+'px';c.querySelectorAll('button').forEach(x=>x.onclick=()=>{c.style.display='none';x.dataset.a==='open'?openTaskManager():closeInstance(s.id)})}else showCtx(e.clientX,e.clientY-10,s)}})}
+$('pins').innerHTML=ids.map(id=>{let s=(instances.get(id)||{}).s||byId(id);if(!s)return'';
+/* Open apps get the Win7 hover preview instead of a native tooltip. */
+return`<button class="tbtn ${instances.has(id)?'opened':''} ${foreground===id?'active':''}" data-id="${id}" ${instances.has(id)?'':`title="${esc(s.name)}"`}><span class="em">${esc(s.icon||'🧩')}</span><span class="run"></span></button>`}).join('');
+document.querySelectorAll('.tbtn').forEach(b=>{let s=(instances.get(b.dataset.id)||{}).s||byId(b.dataset.id);
+b.onclick=()=>{hidePeek();if(s.id==='__taskmgr'){if(foreground===s.id)minimizeInstance(s.id);else openTaskManager()}else if(foreground===s.id&&instances.has(s.id)&&!isPhone())minimizeInstance(s.id);else if(instances.has(s.id))openInstance(s);else launch(s)};
+b.oncontextmenu=e=>{e.preventDefault();hidePeek();if(s.id==='__taskmgr'){let c=$('ctx');c.innerHTML='<button data-a="open">Task Manager</button><button data-a="close">Close window</button>';c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-210)+'px';c.style.top=Math.max(4,innerHeight-84)+'px';c.querySelectorAll('button').forEach(x=>x.onclick=()=>{c.style.display='none';x.dataset.a==='open'?openTaskManager():closeInstance(s.id)})}else if(instances.has(s.id)&&!byId(s.id)){let c=$('ctx');c.innerHTML='<button data-a="close">Close window</button>';c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-210)+'px';c.style.top=Math.max(4,innerHeight-84)+'px';c.querySelector('button').onclick=()=>{c.style.display='none';closeInstance(s.id)}}else showCtx(e.clientX,e.clientY-10,s)};
+/* Win7 hover preview: only for open apps (incl. minimized). */
+b.addEventListener('mouseenter',()=>{if(instances.has(s.id)&&!isPhone())schedulePeek(s.id,b)});
+b.addEventListener('mouseleave',()=>scheduleHidePeek());
+b.addEventListener('focus',()=>{if(instances.has(s.id)&&!isPhone())schedulePeek(s.id,b)});
+b.addEventListener('blur',()=>scheduleHidePeek())})}
 function srow(x){let s=x.s;return`<button class="srow" data-id="${s.id}"><span class="ic"><span class="em">${esc(s.icon||'🧩')}</span></span>
 <span>${esc(s.name)}<small>${esc(s.desc||s.type||'')}</small></span>
 ${x.aiOnly?'<span class="badge">AI match</span>':''}
@@ -507,14 +558,44 @@ document.addEventListener('click',e=>{if(e.target.id==='desktop')document.queryS
 document.addEventListener('pointerdown',e=>{
 if(!$('start').contains(e.target)&&!$('orb').contains(e.target))closeStart();
 if(!$('ctx').contains(e.target))$('ctx').style.display='none'},true);
-/* Clicks inside an app iframe never reach this document, so they would
-   leave Start open (Andrew Dec 27, Router). Iframe focus + window blur
-   are the parent-visible signals that the click landed in an app. */
-function iframeFocus(e){if(e.target.tagName==='IFRAME'){closeStart();$('ctx').style.display='none'}}
+/* Clicks inside an app iframe never reach this document (Andrew Dec 27,
+   Router + iframe focus curse): they would leave Start open, and a
+   click inside a window sitting BEHIND the foreground one did not bring
+   it forward — only its title bar did. Iframe focus + window blur +
+   activeElement are the parent-visible signals that the click landed
+   in an app, so all three route to raiseFromIframe(). */
+let lastActiveFrame=null;
+function frameOwner(fr){let el=fr&&fr.closest?fr.closest('.win,.pinst'):null;
+return el?el.dataset.id:null}
+function raiseFromIframe(fr){let id=frameOwner(fr);closeStart();$('ctx').style.display='none';
+if(!id||!instances.has(id))return;
+let inst=instances.get(id);
+if(inst.el.classList.contains('hidden'))return;/* minimized: focus noise, not a click */
+if(foreground!==id)bringToFront(id)}
+function iframeFocus(e){if(e.target.tagName==='IFRAME'){lastActiveFrame=e.target;raiseFromIframe(e.target)}}
 document.addEventListener('focusin',iframeFocus);
 document.addEventListener('focus',iframeFocus,true);
 addEventListener('blur',()=>setTimeout(()=>{let a=document.activeElement;
-if(a&&a.tagName==='IFRAME'){closeStart();$('ctx').style.display='none'}},0));
+if(a&&a.tagName==='IFRAME'){lastActiveFrame=a;raiseFromIframe(a)}},0));
+/* Some browsers swallow the focus event when the frame was already the
+   active element in a background window. Poll for activeElement
+   CHANGES only (steady state is ignored, so a title-bar raise is not
+   immediately undone): a change to another app's frame means a click
+   landed in it. raiseFromShell() blurs a stale frame on raise so the
+   next click into that window always registers as a change. */
+let pollSyncUntil=0;
+setInterval(()=>{let a=document.activeElement;
+let fr=(a&&a.tagName==='IFRAME')?a:null;
+if(Date.now()<pollSyncUntil){lastActiveFrame=fr;return}
+if(!fr){lastActiveFrame=null;return}
+if(fr!==lastActiveFrame){lastActiveFrame=fr;raiseFromIframe(fr)}},250);
+function raiseFromShell(id){let a=document.activeElement;
+if(a&&a.tagName==='IFRAME'&&frameOwner(a)!==id){try{a.blur()}catch(_){}}
+/* Grace window: the poll syncs to whatever frame is active instead of
+   raising it, so a blur that didn't take can't undo a title-bar raise.
+   A real click in that window still raises instantly via focusin. */
+pollSyncUntil=Date.now()+700;
+if(foreground!==id)bringToFront(id);else{let inst=instances.get(id);if(inst)inst.el.style.zIndex=++zTop}}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeStart();closeSheet();$('ctx').style.display='none'}});
 /* Cmd/Ctrl+W closes apps like a real desktop (Andrew Dec 27): foreground
    app first, then most-recently-used order, one per press; with nothing
@@ -594,9 +675,58 @@ el.innerHTML=recentsHTML();el.querySelectorAll('.rcard').forEach(c=>{
 c.onclick=e=>{if(e.target.dataset.kill)return;closeStart();openInstance(byId(c.dataset.id))};
 c.querySelector('.kill').onclick=()=>{closeInstance(c.dataset.id);$('r-open').click()}})};
 
+
+/* ---------- taskbar hover preview + Aero Peek (Win7) ----------
+   Honest thumbnail limit: a true scaled LIVE thumbnail would need a
+   second iframe of the app (reloads it — Jukebox would restart/double
+   -play) or html2canvas-style capture (cross-origin frames block it).
+   So the card is a scaled window representation (icon/title/state at
+   the window's real aspect ratio), and hovering the CARD does real
+   Aero Peek with the actual live window element: it comes forward
+   solid (even from minimized) while every other window turns into a
+   transparent outline. Nothing is reloaded or duplicated. */
+let peekId=null,peekShowTimer=null,peekHideTimer=null,peeking=false;
+function peekStateLabel(id){let inst=instances.get(id);if(!inst)return'';
+if(inst.el.classList.contains('hidden'))return'Minimized';
+return foreground===id?'Foreground':'Running'}
+function schedulePeek(id,btn){clearTimeout(peekHideTimer);clearTimeout(peekShowTimer);
+if(peekId===id&&$('peek').classList.contains('show'))return;
+peekShowTimer=setTimeout(()=>showPeek(id,btn),350)}
+function scheduleHidePeek(){clearTimeout(peekShowTimer);clearTimeout(peekHideTimer);
+peekHideTimer=setTimeout(hidePeek,280)}
+function showPeek(id,btn){let inst=instances.get(id);if(!inst)return;
+peekId=id;let s=inst.s,pk=$('peek');
+let w=inst.el.offsetWidth||640,hh=inst.el.offsetHeight||420;
+let tw=192,th=Math.max(64,Math.min(150,Math.round(tw*hh/w)));
+pk.innerHTML='<div class="ph"><span class="em">'+esc(s.icon||'🧩')+'</span><span class="pt">'+esc(s.name)+'</span>'
++'<button class="px" aria-label="Close '+esc(s.name)+'" title="Close">✕</button></div>'
++'<div class="thumb" style="width:'+tw+'px;height:'+th+'px"><span class="tic"><span class="em">'+esc(s.icon||'🧩')+'</span></span>'
++'<span class="tstate">'+peekStateLabel(id)+'</span></div>'
++'<div class="hint">Hover to peek · click to switch</div>';
+pk.classList.add('show');
+let r=btn?btn.getBoundingClientRect():{left:60,width:62};
+pk.style.left=Math.max(4,Math.min(r.left+r.width/2-106,innerWidth-216))+'px';
+pk.querySelector('.px').onclick=e=>{e.stopPropagation();let cid=peekId;hidePeek();closeInstance(cid)}}
+function startPeek(){if(!peekId)return;let inst=instances.get(peekId);if(!inst)return;
+peeking=true;document.body.classList.add('peeking');
+instances.forEach((v,k)=>{v.el.classList.toggle('peek-target',k===peekId);
+v.el.classList.toggle('peek-ghost',k!==peekId&&!v.el.classList.contains('hidden'));
+if(k===peekId)v.el.style.zIndex=++zTop})}
+function endPeek(){if(!peeking)return;peeking=false;document.body.classList.remove('peeking');
+instances.forEach(v=>v.el.classList.remove('peek-target','peek-ghost'))}
+function hidePeek(){clearTimeout(peekShowTimer);clearTimeout(peekHideTimer);
+endPeek();peekId=null;let pk=$('peek');if(pk)pk.classList.remove('show')}
+$('peek').addEventListener('mouseenter',()=>{clearTimeout(peekHideTimer);startPeek()});
+$('peek').addEventListener('mouseleave',()=>{endPeek();scheduleHidePeek()});
+$('peek').addEventListener('click',e=>{if(e.target.closest('.px'))return;
+let id=peekId;hidePeek();if(!id)return;
+if(id===TASKMGR.id)openTaskManager();
+else{let inst=instances.get(id);if(inst)openInstance(inst.s)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePeek()});
+
 /* ---------- Task Manager (Win7, real NUC stats) ---------- */
 const TASKMGR={id:'__taskmgr',name:'Windows Task Manager',icon:'📊'};
-let tmTimer=null,tmHist=[],tmTab='perf',tmData=null;
+let tmTimer=null,tmHist=[],tmTab='perf',tmData=null,tmSelPid=null;
 function openTaskManager(){closeStart();let inst=instances.get(TASKMGR.id);
 if(inst){openInstance(TASKMGR);return}
 let el=document.createElement('div');el.className='win';let n=instances.size;
@@ -622,7 +752,8 @@ el.querySelector('[data-w=min]').onclick=()=>minimizeInstance(TASKMGR.id);
 el.querySelector('[data-w=max]').onclick=()=>toggleMax(TASKMGR.id);
 el.querySelector('[data-w=close]').onclick=()=>closeInstance(TASKMGR.id);
 el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='BUTTON')toggleMax(TASKMGR.id)});
-el.addEventListener('pointerdown',()=>{foreground=TASKMGR.id;touchMRU(TASKMGR.id);el.style.zIndex=++zTop;renderTaskbar()},true);
+el.dataset.id=TASKMGR.id;
+el.addEventListener('pointerdown',()=>raiseFromShell(TASKMGR.id),true);
 dragWindow(el,TASKMGR.id);addResizeHandles(el,TASKMGR.id);
 el.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tmTab=b.dataset.t;tmRender()});
 instances.set(TASKMGR.id,{el,s:TASKMGR,since:new Date()});
@@ -659,10 +790,17 @@ sw.onclick=()=>{if(sel)openInstance(sel.s)};
 en.onclick=()=>{if(sel){closeInstance(sel.s.id);tmRender()}}}
 else if(tmTab==='procs'){page.innerHTML='<table><tr><th>Image Name</th><th class="num">PID</th>'
 +'<th class="num">CPU</th><th class="num">Memory</th><th class="num">Threads</th></tr>'
-+d.procs.map(p=>'<tr><td>'+esc(p.name)+'</td><td class="num">'+p.pid+'</td><td class="num">'
++d.procs.map(p=>'<tr data-pid="'+p.pid+'" data-name="'+esc(p.name)+'"'+(p.pid===tmSelPid?' class="selrow"':'')+'><td>'+esc(p.name)+'</td><td class="num">'+p.pid+'</td><td class="num">'
 +p.cpu.toFixed(1)+'%</td><td class="num">'+fmtMB(p.mem)+'</td><td class="num">'+p.threads+'</td></tr>').join('')
 +'</table><p style="color:#555">Top '+d.procs.length+' of '+d.proc_count+' processes on '+esc(d.host)
-+' (read-only — no End Process here).</p>'}
++' (read-only — right-click a process for Info).</p>';
+page.querySelectorAll('tr[data-pid]').forEach(tr=>{
+tr.onclick=()=>{tmSelPid=+tr.dataset.pid;
+page.querySelectorAll('tr[data-pid]').forEach(x=>x.classList.toggle('selrow',x===tr))};
+tr.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();
+tmSelPid=+tr.dataset.pid;
+page.querySelectorAll('tr[data-pid]').forEach(x=>x.classList.toggle('selrow',x===tr));
+showProcCtx(e.clientX,e.clientY,+tr.dataset.pid,tr.dataset.name)}})}
 else{let memPct=Math.round(100*d.mem_used/d.mem_total);
 page.innerHTML='<div class="perf"><div><div class="lbl">CPU Usage</div><div class="big">'+Math.round(d.cpu)+'%</div>'
 +'<div class="meter"><i style="width:'+Math.min(100,d.cpu)+'%"></i></div>'
@@ -686,6 +824,65 @@ for(let y=0;y<=120;y+=20){g.beginPath();g.moveTo(0,y+.5);g.lineTo(360,y+.5);g.st
 g.strokeStyle='#00ff00';g.lineWidth=1.6;g.beginPath();
 tmHist.forEach((v,i)=>{let x=360-(tmHist.length-1-i)*6,y=118-Math.min(100,v)/100*116;
 i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}}}
+
+/* Process Info (Andrew Dec 27): right-click a Processes row -> Win7
+   context menu -> Info opens a closable Aero sub-window with live
+   /proc details. Read-only by design: there is deliberately no
+   process-ending action anywhere in Processes or Info. (Applications
+   tab End Task for Aero instances is separate and stays.) */
+function showProcCtx(x,y,pid,name){let c=$('ctx');
+c.innerHTML='<button data-a="info">Info</button>';
+c.style.display='block';
+c.style.left=Math.max(4,Math.min(x,innerWidth-210))+'px';
+c.style.top=Math.max(4,Math.min(y,innerHeight-60))+'px';
+c.querySelector('button').onclick=()=>{c.style.display='none';openProcInfo(pid,name)}}
+function fmtRuntime(s){if(s==null)return'–';let d=Math.floor(s/86400),h=Math.floor(s%86400/3600),
+m=Math.floor(s%3600/60),sec=Math.floor(s%60);
+return (d?d+'d ':'')+(h?h+'h ':'')+m+'m '+sec+'s'}
+async function refreshProcInfo(id){let inst=instances.get(id);if(!inst)return;
+let pid=inst.pid,body=inst.el.querySelector('.pibody');if(!body)return;
+try{let r=await fetch('/api/taskmgr/proc?pid='+pid,{cache:'no-store'});
+let d=await r.json();
+if(!instances.has(id))return;
+if(!r.ok||!d.ok){body.innerHTML='<p>Process '+pid+' has ended.</p>';return}
+let rows=[['Name',d.name],['PID',d.pid],['State',d.state_label+' ('+d.state+')'],
+['User',d.user],['CPU',d.cpu.toFixed(1)+'%'],['CPU time',fmtRuntime(d.cpu_time)],
+['Memory',fmtMB(d.mem)+' (virtual '+fmtMB(d.vsize)+')'],
+['Threads',d.threads],['Parent',d.ppid?(d.parent_name+' ('+d.ppid+')'):'—'],
+['Started',d.started?new Date(d.started*1000).toLocaleString():'–'],
+['Runtime',fmtRuntime(d.runtime)],
+['Priority / Nice',d.priority+' / '+d.nice],
+['Command line',d.cmdline||('['+d.name+']')]];
+body.innerHTML='<div class="kv">'+rows.map(r=>'<span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b>').join('')+'</div>'}
+catch(e){if(instances.has(id))body.innerHTML='<p>Could not load process info.</p>'}}
+function openProcInfo(pid,name){let id='__procinfo-'+pid;
+let existing=instances.get(id);
+if(existing){openInstance(existing.s);refreshProcInfo(id);return}
+let s={id,name:'Process Info — '+(name||pid),icon:'ℹ️'};
+let el=document.createElement('div');el.className='win';el.dataset.id=id;
+let n=instances.size;
+el.style.left=Math.min(220+n*30,Math.max(8,innerWidth-480))+'px';
+el.style.top=Math.min(90+n*26,Math.max(8,innerHeight-520))+'px';
+el.style.width='min(460px,94vw)';el.style.height='min(480px,86vh)';
+el.innerHTML='<div class="bar"><span class="wic"><span class="em">ℹ️</span></span><span class="wt">'+esc(s.name)+'</span><span class="sp"></span>'
++'<span class="cap"><button class="wbtn" data-w="min" title="Minimize" data-tip="Minimize" aria-label="Minimize">—</button>'
++'<button class="wbtn" data-w="max" title="Maximize" data-tip="Maximize" aria-label="Maximize">▢</button>'
++'<button class="wbtn close" data-w="close" title="Close" data-tip="Close" aria-label="Close">✕</button></span></div>'
++'<div class="procinfo"><div class="page pibody">Loading process '+pid+'…</div>'
++'<div class="btns"><button class="w7btn piclose">Close</button></div></div>';
+$('windows').appendChild(el);
+el.querySelector('[data-w=min]').onclick=()=>minimizeInstance(id);
+el.querySelector('[data-w=max]').onclick=()=>toggleMax(id);
+el.querySelector('[data-w=close]').onclick=()=>closeInstance(id);
+el.querySelector('.piclose').onclick=()=>closeInstance(id);
+el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='BUTTON')toggleMax(id)});
+el.addEventListener('pointerdown',()=>raiseFromShell(id),true);
+dragWindow(el,id);addResizeHandles(el,id);
+let inst={el,s,since:new Date(),pid,timer:null};
+instances.set(id,inst);
+foreground=id;touchMRU(id);el.style.zIndex=++zTop;renderTaskbar();
+refreshProcInfo(id);
+inst.timer=setInterval(()=>{if(!el.classList.contains('hidden'))refreshProcInfo(id)},2000)}
 $('taskbar').addEventListener('contextmenu',e=>{
 if(e.target.closest('.tbtn'))return;
 e.preventDefault();let c=$('ctx');
@@ -716,5 +913,5 @@ try{let c=JSON.parse(localStorage.getItem('aero-cache')||'null');
 if(c&&c.services&&c.services.length){services=c.services;state={...state,...c.state};renderAll()}
 else{let st=$('status');st.textContent='Loading services…';st.style.display='block'}}catch(e){}
 load().then(()=>{let demo=params.get('demo');
-if(demo)demo.split(',').forEach(id=>{id=id.trim();if(id==='taskmgr')openTaskManager();else{let s=byId(id);if(s)openInstance(s)}})});
+if(demo)demo.split(',').forEach(id=>{id=id.trim();if(id==='taskmgr'){openTaskManager();tmTab='procs';tmPoll()}else if(id.startsWith('procinfo:'))openProcInfo(+id.slice(9));else{let s=byId(id);if(s)openInstance(s)}})});
 </script></body></html>

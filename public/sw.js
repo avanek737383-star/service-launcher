@@ -1,3 +1,3 @@
 self.addEventListener('fetch',e=>{if(e.request.method!='GET'||e.request.url.includes('/api/'))return;e.respondWith(fetch(e.request,{cache:'no-cache'}).catch(()=>caches.match(e.request)))});
-self.addEventListener('install',e=>e.waitUntil(caches.open('launcher-v58').then(c=>Promise.all(['./','index.html','aero.html','manifest.webmanifest','icon.svg','wallpaper-win7.jpg'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>c.put(u,r))))).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!='launcher-v58').map(k=>caches.delete(k))).then(()=>self.clients.claim()))));
+self.addEventListener('install',e=>e.waitUntil(caches.open('launcher-v59').then(c=>Promise.all(['./','index.html','aero.html','manifest.webmanifest','icon.svg','wallpaper-win7.jpg'].map(u=>fetch(u,{cache:'no-cache'}).then(r=>c.put(u,r))))).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!='launcher-v59').map(k=>caches.delete(k))).then(()=>self.clients.claim()))));

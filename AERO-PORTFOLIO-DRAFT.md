@@ -81,3 +81,30 @@ shell now clips horizontal overflow and Router opens wide enough to fit.
   from all-caps "LEVEL" and its readout rows are fixed-height so the
   bubble never jumps when status text changes. Audit of remaining
   services' headers prepared for Andrew to prioritize.
+
+## Round 8 (Dec 27, 2026): shell focus, Aero Peek, process Info
+- Iframe focus curse fixed: clicking inside a window behind the
+  foreground one now brings it forward, not just its title bar. The
+  shell watches iframe focus/blur plus activeElement changes (clicks
+  inside cross-origin app frames never reach the shell document), and
+  blurs a stale frame when another window is raised so the next click
+  always registers. Phone instances included.
+- Taskbar hover previews (Win7 Aero Peek): hovering an open app's
+  taskbar button shows a glass preview card (icon, title, running /
+  minimized / foreground state at the window's real aspect ratio);
+  hovering the card peeks the actual live window forward — even from
+  minimized — while every other window becomes a transparent outline.
+  An X appears on the card to close that window; clicking the card
+  switches/restores. Honest limit: the card thumbnail is a scaled
+  representation, not a live miniature — a true live thumbnail would
+  need a second copy of the app (reloading it; Jukebox would restart)
+  or screenshot capture that cross-origin frames block. Peek itself
+  is fully live because it uses the real window element.
+- Task Manager Processes: right-click a process for a Win7 context
+  menu with Info, opening a closable Aero sub-window with live NUC
+  process details (name, PID, command line, user, CPU, memory,
+  runtime, parent, threads, state) from a read-only /proc endpoint.
+  Deliberately no End Process anywhere in Processes or Info;
+  Applications tab End Task for Aero apps stays.
+- Task Manager bottom status tile (Processes / CPU Usage / Physical
+  Memory) centered.

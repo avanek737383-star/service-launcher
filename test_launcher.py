@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v58' in sw and 'launcher-v57' not in sw
+assert 'launcher-v59' in sw and 'launcher-v58' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v58' in sw and 'launcher-v57' not in sw
+assert 'launcher-v59' in sw and 'launcher-v58' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v58' in sw and 'launcher-v57' not in sw
+assert 'launcher-v59' in sw and 'launcher-v58' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v58' in sw and 'launcher-v57' not in sw
+assert 'launcher-v59' in sw and 'launcher-v58' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v58' in sw and 'launcher-v57' not in sw
+assert 'launcher-v59' in sw and 'launcher-v58' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.11"
+assert open("VERSION").read().strip()=="1.1.12"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
@@ -590,6 +590,48 @@ print("aero round7 drag+grid+cmdw ok")
 
 # caption priority + Win7 tooltips (Andrew Dec 27 2026)
 assert 'right:150px' in _aero and '.win .cap{display:flex;margin:-5px -8px 0 0;position:relative;z-index:8}' in _aero
-assert _aero.count('data-tip="Close"')==2 and 'data-tip="Minimize"' in _aero
+assert _aero.count('data-tip="Close"')==3 and 'data-tip="Minimize"' in _aero
 assert "btn.dataset.tip='Restore Down'" in _aero
 print("aero caption ok")
+
+# v1.1.12 shell + Task Manager (Andrew Dec 27 2026): iframe focus curse,
+# taskbar hover previews + Aero Peek, process Info window, centered
+# Task Manager status bar.
+# 1. Iframe click raises its window: focus/blur + activeElement change
+#    tracking, stale frame blurred on shell raise, phone instances too.
+assert 'function bringToFront(id)' in _aero and 'function raiseFromIframe(fr)' in _aero
+assert 'function raiseFromShell(id)' in _aero and 'lastActiveFrame' in _aero
+assert "fr!==lastActiveFrame" in _aero  # change-only poll, no bounce-back
+assert "el.dataset.id=s.id" in _aero and "closest('.win,.pinst')" in _aero
+assert "raiseFromShell(s.id)" in _aero and "raiseFromShell(TASKMGR.id)" in _aero
+assert "a.blur()" in _aero and "pollSyncUntil" in _aero  # stale frame blurred so next click registers
+# 2. Hover preview + Peek: card, X close on hover, click selects,
+#    live window solid + others transparent outlines, minimized included.
+assert 'id="peek"' in _aero and 'function showPeek(id,btn)' in _aero
+assert 'function startPeek()' in _aero and 'function endPeek()' in _aero
+assert 'peek-ghost' in _aero and 'peek-target' in _aero
+assert '.win.peek-target{visibility:visible!important' in _aero  # minimized peeks live
+assert '#peek:hover .px' in _aero  # X appears on preview hover
+assert "schedulePeek(s.id,b)" in _aero and 'Hover to peek' in _aero
+assert 'second iframe' in _aero  # honest thumbnail limit documented in code
+# preview replaces native tooltip for open apps only
+assert "instances.has(id)?'':`title=" in _aero
+# 3. Process Info: right-click row -> Win7 menu -> Info sub-window;
+#    read-only /proc detail; NO End Process/kill in Processes or Info.
+assert 'showProcCtx' in _aero and 'openProcInfo' in _aero
+assert "data-pid=" in _aero and 'tr.oncontextmenu' in _aero
+assert "'<button data-a=\"info\">Info</button>'" in _aero
+assert '/api/taskmgr/proc?pid=' in _aero
+assert 'End Process' not in _aero and 'kill' not in _aero.split('function openProcInfo')[1].split("$('taskbar')")[0]
+assert 'id="tm-end"' in _aero  # Applications End Task stays
+_pi = server.taskmgr_proc(os.getpid())
+assert _pi and _pi['ok'] and _pi['pid'] == os.getpid()
+for _k in ('name','cmdline','user','cpu','mem','runtime','ppid','parent_name','threads','state','state_label','started','cpu_time','vsize'):
+    assert _k in _pi, _k
+assert _pi['runtime'] >= 0 and _pi['threads'] >= 1 and _pi['mem'] > 0
+assert server.taskmgr_proc(0) is None and server.taskmgr_proc(-5) is None
+assert server.taskmgr_proc(4194304) is None  # no such process
+assert not hasattr(server, 'taskmgr_kill')
+# 4. Centered status bar tile.
+assert '.tm .statusbar{justify-content:center;text-align:center}' in _aero
+print("aero v1.1.12 peek+procinfo+focus ok")

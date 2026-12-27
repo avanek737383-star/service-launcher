@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import hashlib, http.client, json, math, os, re, socket, ssl, subprocess, threading, time, urllib.parse, urllib.request
+import hashlib, http.client, json, math, os, pwd, re, socket, ssl, subprocess, threading, time, urllib.parse, urllib.request
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 ROOT=Path(__file__).parent; PUB=ROOT/'public'
@@ -410,6 +410,70 @@ def taskmgr():
                 'proc_count':len(procs),'thread_count':sum(x['threads'] for x in procs),
                 'net':net_rate,'procs':procs[:30]}
 
+
+_STATE_LABELS={'R':'Running','S':'Sleeping','D':'Disk sleep','Z':'Zombie',
+               'T':'Stopped','t':'Tracing stop','X':'Dead','I':'Idle'}
+def taskmgr_proc(pid):
+    """Process Info for one PID (Andrew Dec 27 2026): read-only /proc
+    detail for the Task Manager Info window. No kill/end-process path
+    exists anywhere in this API, by explicit instruction."""
+    if not isinstance(pid,int) or pid<1 or pid>4194304: return None
+    d=Path('/proc')/str(pid)
+    try:
+        stat=(d/'stat').read_text()
+        lp=stat.rfind(')'); comm=stat[stat.find('(')+1:lp]
+        f=stat[lp+2:].split()
+        state,ppid=f[0],int(f[1])
+        utime,stime,priority,nice,threads=int(f[11]),int(f[12]),int(f[15]),int(f[16]),int(f[17])
+        start_ticks,vsize,rss=int(f[19]),int(f[20]),int(f[21])
+        hz=os.sysconf('SC_CLK_TCK')
+        uptime=float(Path('/proc/uptime').read_text().split()[0])
+        runtime=max(0.0,uptime-start_ticks/hz)
+        btime=0
+        for line in Path('/proc/stat').read_text().splitlines():
+            if line.startswith('btime '): btime=int(line.split()[1]); break
+        started=int(btime+start_ticks/hz) if btime else None
+        try: cmdline=(d/'cmdline').read_bytes().replace(b'\x00',b' ').decode('utf-8','replace').strip()
+        except Exception: cmdline=''
+        uid=None
+        try:
+            for line in (d/'status').read_text().splitlines():
+                if line.startswith('Uid:'): uid=int(line.split()[1]); break
+        except Exception: pass
+        if uid is None:
+            try: uid=d.stat().st_uid
+            except Exception: uid=-1
+        try: user=pwd.getpwuid(uid).pw_name
+        except Exception: user=str(uid)
+        parent_name=''
+        if ppid:
+            try:
+                ps=(Path('/proc')/str(ppid)/'stat').read_text()
+                parent_name=ps[ps.find('(')+1:ps.rfind(')')]
+            except Exception: parent_name='?'
+        # CPU% against the last taskmgr() poll when we have one; else
+        # lifetime average so a first Info open still shows a number.
+        ticks=utime+stime; cpu=None
+        with _tm_lock:
+            prev_t=_tm_prev['t']; prev_ticks=_tm_prev['procs'].get(pid)
+        now=time.time()
+        if prev_ticks is not None and prev_t and now>prev_t:
+            cpu=round(max(0.0,100.0*((ticks-prev_ticks)/hz)/(now-prev_t)),1)
+        elif runtime>0:
+            cpu=round(max(0.0,100.0*(ticks/hz)/runtime),1)
+        else: cpu=0.0
+        page=os.sysconf('SC_PAGE_SIZE')
+        return {'ok':True,'pid':pid,'name':comm,'cmdline':cmdline,
+                'user':user,'uid':uid,'state':state,
+                'state_label':_STATE_LABELS.get(state,state),
+                'cpu':cpu,'cpu_time':round(ticks/hz,1),
+                'mem':rss*page,'vsize':vsize,'threads':threads,
+                'ppid':ppid,'parent_name':parent_name,
+                'priority':priority,'nice':nice,
+                'runtime':round(runtime,1),'started':started}
+    except Exception:
+        return None
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(PUB),**k)
     def end_headers(self):
@@ -435,6 +499,13 @@ class H(SimpleHTTPRequestHandler):
             force='force=1' in self.path
             body=json.dumps({'services':services(force=force),'checked':cache['t'],'pc':cache.get('pc')}).encode()
             self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
+        if self.path.startswith('/api/taskmgr/proc'):
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try: pid=int(qs.get('pid',['0'])[0])
+            except Exception: pid=0
+            payload=taskmgr_proc(pid)
+            body=json.dumps(payload or {'ok':False,'error':'no such process'}).encode()
+            self.send_response(200 if payload else 404); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
         if self.path.startswith('/api/taskmgr'):
             try: payload=taskmgr()
             except Exception: payload={'ok':False}
