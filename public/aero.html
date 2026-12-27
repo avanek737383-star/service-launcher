@@ -29,12 +29,12 @@ border-top:1px solid rgba(255,255,255,.9);box-shadow:0 -1px 0 rgba(10,50,100,.45
 #pins{display:flex;gap:3px;align-items:stretch}
 #orb{position:absolute;left:6px;bottom:0;width:40px;height:40px;padding:0;border-radius:50%;border:0;background:none;z-index:62;
 transition:filter .18s ease,transform .12s ease}
-#orb svg{width:40px;height:40px;display:block;overflow:visible;
+#orb img{width:40px;height:40px;display:block;overflow:visible;
 filter:drop-shadow(0 2px 5px rgba(6,44,96,.65))}
 #orb:hover{filter:brightness(1.14) saturate(1.15)}
-#orb:hover svg{filter:drop-shadow(0 0 13px rgba(150,220,255,.95)) drop-shadow(0 0 26px rgba(110,195,255,.7)) drop-shadow(0 2px 5px rgba(6,44,96,.65))}
+#orb:hover img{filter:drop-shadow(0 0 13px rgba(150,220,255,.95)) drop-shadow(0 0 26px rgba(110,195,255,.7)) drop-shadow(0 2px 5px rgba(6,44,96,.65))}
 #orb:active,#orb.open{filter:brightness(1.22) saturate(1.25);transform:scale(.96)}
-#orb:active svg,#orb.open svg{filter:drop-shadow(0 0 17px rgba(170,230,255,1)) drop-shadow(0 0 34px rgba(90,180,255,.85)) drop-shadow(0 2px 5px rgba(6,44,96,.65))}
+#orb:active img,#orb.open img{filter:drop-shadow(0 0 17px rgba(170,230,255,1)) drop-shadow(0 0 34px rgba(90,180,255,.85)) drop-shadow(0 2px 5px rgba(6,44,96,.65))}
 #orb:focus-visible{outline:2px solid rgba(255,255,255,.95);outline-offset:1px}
 .tbtn{position:relative;width:62px;height:40px;border-radius:3px;border:1px solid transparent;color:#fff;font-size:28px;display:grid;place-items:center;padding:0;
 background:transparent;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,30,70,.45))}
@@ -243,40 +243,7 @@ body.peeking .win{pointer-events:none}
 </style></head><body>
 <div id="status"></div>
 <div id="desktop"></div><div id="windows"></div>
-<button id="orb" aria-label="Start" title="Start"><svg viewBox="0 0 48 48" aria-hidden="true"><defs>
-<radialGradient id="orbsphere" cx="38%" cy="26%" r="82%">
-<stop offset="0%" stop-color="#ffffff" stop-opacity=".92"/><stop offset="30%" stop-color="#cfeeff" stop-opacity=".55"/>
-<stop offset="62%" stop-color="#7cc3ee" stop-opacity=".42"/><stop offset="88%" stop-color="#2b7cc2" stop-opacity=".55"/>
-<stop offset="100%" stop-color="#0e4d86" stop-opacity=".78"/></radialGradient>
-<linearGradient id="paneR" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffc9a3"/><stop offset=".38" stop-color="#ff7a2f"/><stop offset=".72" stop-color="#f65314"/><stop offset="1" stop-color="#c93a08"/></linearGradient>
-<linearGradient id="paneG" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#e6ffa8"/><stop offset=".38" stop-color="#a8dc3a"/><stop offset=".72" stop-color="#7cbb00"/><stop offset="1" stop-color="#55850a"/></linearGradient>
-<linearGradient id="paneB" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#bdeaff"/><stop offset=".38" stop-color="#3fc1f7"/><stop offset=".72" stop-color="#00a1f1"/><stop offset="1" stop-color="#006db4"/></linearGradient>
-<linearGradient id="paneY" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff7b0"/><stop offset=".38" stop-color="#ffd83a"/><stop offset=".72" stop-color="#ffbb00"/><stop offset="1" stop-color="#d98e00"/></linearGradient>
-<linearGradient id="panegloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-<clipPath id="orbclip"><circle cx="24" cy="24" r="21.5"/></clipPath>
-<filter id="orbblur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
-<circle cx="24" cy="24" r="21.5" fill="url(#orbsphere)"/>
-<g clip-path="url(#orbclip)">
-<g opacity=".35" filter="url(#orbblur)" transform="translate(0 1.6)" fill="#06345e">
-<path d="M9.5 15.5 C14 12.8 19 12.2 23.2 13.4 L23.2 22.6 C18.5 21.6 13.8 22 9.5 24 Z"/>
-<path d="M25.2 13.6 C29.5 14.6 34 13.8 38.5 11.2 L38.5 22.2 C34 24.6 29.5 24.8 25.2 22.8 Z"/>
-<path d="M9.5 26 C13.8 24.2 18.5 23.8 23.2 24.7 L23.2 34.2 C19 33.2 14 33.8 9.5 36 Z"/>
-<path d="M25.2 24.9 C29.5 26.8 34 26.6 38.5 24.4 L38.5 36.8 C34 38.2 29.5 37 25.2 34.5 Z"/></g>
-<path d="M9.5 15.5 C14 12.8 19 12.2 23.2 13.4 L23.2 22.6 C18.5 21.6 13.8 22 9.5 24 Z" fill="url(#paneR)"/>
-<path d="M25.2 13.6 C29.5 14.6 34 13.8 38.5 11.2 L38.5 22.2 C34 24.6 29.5 24.8 25.2 22.8 Z" fill="url(#paneG)"/>
-<path d="M9.5 26 C13.8 24.2 18.5 23.8 23.2 24.7 L23.2 34.2 C19 33.2 14 33.8 9.5 36 Z" fill="url(#paneB)"/>
-<path d="M25.2 24.9 C29.5 26.8 34 26.6 38.5 24.4 L38.5 36.8 C34 38.2 29.5 37 25.2 34.5 Z" fill="url(#paneY)"/>
-<g fill="url(#panegloss)">
-<path d="M9.5 15.5 C14 12.8 19 12.2 23.2 13.4 L23.2 22.6 C18.5 21.6 13.8 22 9.5 24 Z"/>
-<path d="M25.2 13.6 C29.5 14.6 34 13.8 38.5 11.2 L38.5 22.2 C34 24.6 29.5 24.8 25.2 22.8 Z"/>
-<path d="M9.5 26 C13.8 24.2 18.5 23.8 23.2 24.7 L23.2 34.2 C19 33.2 14 33.8 9.5 36 Z"/>
-<path d="M25.2 24.9 C29.5 26.8 34 26.6 38.5 24.4 L38.5 36.8 C34 38.2 29.5 37 25.2 34.5 Z"/></g>
-<ellipse cx="17" cy="9.5" rx="11.5" ry="5" fill="#fff" opacity=".85" filter="url(#orbblur)" transform="rotate(-16 17 9.5)"/>
-<ellipse cx="24" cy="44" rx="13" ry="4.2" fill="#cfeeff" opacity=".5" filter="url(#orbblur)"/>
-</g>
-<circle cx="24" cy="24" r="21.5" fill="none" stroke="rgba(235,250,255,.95)" stroke-width="1.3"/>
-<circle cx="24" cy="24" r="22.6" fill="none" stroke="rgba(8,45,92,.6)" stroke-width="1"/>
-</svg></button>
+<button id="orb" aria-label="Start" title="Start"><img src="orb.png" alt="" aria-hidden="true" draggable="false"></button>
 <div id="taskbar"><span id="pins" style="display:flex;gap:6px"></span>
 <div id="tray"><div id="clock"></div><div class="d" id="date"></div></div><button id="showdesk" title="Show desktop (minimize all — apps keep running)" aria-label="Show desktop"></button></div>
 <div id="start"><div id="usertile" title="Andrew"><span class="em">🧑‍💻</span></div><div class="cols">
