@@ -1,0 +1,331 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Aero Launcher</title><link rel="icon" href="icon.svg">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--glass:rgba(180,220,245,.28);--glass2:rgba(230,245,255,.45);--edge:rgba(255,255,255,.65);--ink:#0b2a44}
+html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI",-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+body{background:
+ radial-gradient(1100px 520px at 78% 8%,rgba(255,255,210,.75),transparent 60%),
+ radial-gradient(900px 700px at 12% 88%,rgba(30,160,120,.55),transparent 62%),
+ radial-gradient(700px 420px at 55% 110%,rgba(20,110,60,.6),transparent 65%),
+ linear-gradient(165deg,#7ec3ee 0%,#3f8fd2 38%,#2a6fb4 62%,#79b657 100%)}
+body:before{content:"";position:absolute;inset:0;background:
+ radial-gradient(420px 90px at 22% 18%,rgba(255,255,255,.55),transparent 70%),
+ radial-gradient(560px 110px at 72% 30%,rgba(255,255,255,.4),transparent 70%),
+ radial-gradient(300px 70px at 45% 8%,rgba(255,255,255,.5),transparent 70%);pointer-events:none}
+.glass{background:linear-gradient(180deg,var(--glass2),var(--glass));backdrop-filter:blur(14px) saturate(1.5);-webkit-backdrop-filter:blur(14px) saturate(1.5);border:1px solid var(--edge);box-shadow:0 8px 32px rgba(8,40,80,.35),inset 0 1px 0 rgba(255,255,255,.8)}
+button{font:inherit;cursor:pointer}
+/* ---------- desktop ---------- */
+#desktop{position:absolute;inset:0 0 52px 0}
+.dicon{position:absolute;width:92px;padding:8px 2px 6px;text-align:center;border-radius:8px;border:1px solid transparent;background:none;color:#fff;text-shadow:0 1px 3px rgba(0,30,60,.8);user-select:none;touch-action:none}
+.dicon:hover{background:rgba(160,210,250,.35);border-color:rgba(255,255,255,.5)}
+.dicon .ic{font-size:34px;line-height:1.15;filter:drop-shadow(0 3px 4px rgba(0,30,60,.45))}
+.dicon .lb{font-size:12px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dicon.off{opacity:.55}.dicon.off .ic{filter:grayscale(.8)}
+.dot{width:9px;height:9px;border-radius:50%;margin:2px auto 0;border:1px solid rgba(255,255,255,.9)}
+.dot.on{background:#5ee05e}.dot.busy{background:#ffb020}.dot.off{background:#e5484d}
+#taskbar{position:absolute;left:0;right:0;bottom:0;height:52px;display:flex;align-items:center;gap:6px;padding:0 10px 0 74px;background:linear-gradient(180deg,rgba(190,225,250,.5),rgba(90,150,205,.45) 45%,rgba(40,95,155,.55));backdrop-filter:blur(16px) saturate(1.6);-webkit-backdrop-filter:blur(16px) saturate(1.6);border-top:1px solid rgba(255,255,255,.75);box-shadow:0 -4px 24px rgba(8,40,80,.35)}
+#orb{position:absolute;left:12px;bottom:4px;width:56px;height:56px;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:radial-gradient(circle at 34% 28%,#eaf7ff 0%,#9fd4f5 30%,#3d8fd1 62%,#1c5d99 100%);box-shadow:0 4px 18px rgba(10,60,120,.55),inset 0 2px 6px rgba(255,255,255,.9),inset 0 -8px 14px rgba(10,70,140,.55);display:grid;place-items:center;z-index:60}
+#orb:hover{filter:brightness(1.12)}#orb svg{width:30px;height:30px;filter:drop-shadow(0 1px 2px rgba(0,40,90,.6))}
+.tbtn{position:relative;width:46px;height:42px;border-radius:8px;border:1px solid rgba(255,255,255,.55);background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(160,205,245,.35));font-size:22px;display:grid;place-items:center}
+.tbtn:hover{filter:brightness(1.15)}
+.tbtn .run{position:absolute;bottom:2px;left:8px;right:8px;height:4px;border-radius:2px;background:rgba(255,255,255,.35)}
+.tbtn.opened .run{background:linear-gradient(90deg,#bfe8ff,#fff,#bfe8ff);box-shadow:0 0 8px #cfeeff}
+#tray{margin-left:auto;text-align:right;color:#fff;text-shadow:0 1px 3px rgba(0,30,60,.8);font-size:13px;line-height:1.25;padding-right:4px}
+#tray .d{font-size:11px;opacity:.92}
+#start{position:absolute;left:8px;bottom:58px;width:min(560px,96vw);border-radius:14px;overflow:hidden;z-index:55;display:none}
+#start.open{display:block}
+#start .cols{display:flex;min-height:340px}
+#start .left{flex:1.25;background:rgba(255,255,255,.82);padding:10px;overflow:auto;max-height:62vh}
+#start .right{flex:.75;background:linear-gradient(180deg,rgba(120,180,230,.45),rgba(60,120,190,.5));padding:14px 12px;color:#fff}
+#start .right button{display:block;width:100%;text-align:left;background:none;border:0;color:#fff;padding:8px 6px;border-radius:6px;text-shadow:0 1px 2px rgba(0,40,90,.6)}
+#start .right button:hover{background:rgba(255,255,255,.28)}
+#start h4{margin:4px 4px 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#4a6b88}
+.srow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;padding:7px 8px;border-radius:7px;font-size:15px;color:var(--ink)}
+.srow:hover,.srow.sel{background:linear-gradient(180deg,#cfeaff,#9fd2f7);box-shadow:inset 0 0 0 1px rgba(90,160,220,.7)}
+.srow .ic{font-size:24px}.srow small{display:block;color:#55708c;font-size:11px}
+.srow .badge{margin-left:auto;font-size:10px;background:#2a7fd4;color:#fff;border-radius:8px;padding:2px 7px}
+#searchbar{padding:10px;background:linear-gradient(180deg,rgba(200,232,252,.75),rgba(140,195,240,.7));border-top:1px solid rgba(255,255,255,.7)}
+#q{width:100%;padding:9px 12px;border-radius:16px;border:1px solid #7fb2dd;font-size:15px;outline:none;box-shadow:inset 0 2px 5px rgba(30,90,150,.25)}
+#ctx{position:absolute;z-index:80;min-width:190px;border-radius:9px;padding:5px;display:none;background:linear-gradient(180deg,rgba(250,253,255,.96),rgba(225,240,252,.96));box-shadow:0 10px 34px rgba(8,40,80,.45);border:1px solid #a9cbe8}
+#ctx button{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;font-size:14px;color:var(--ink)}
+#ctx button:hover{background:linear-gradient(180deg,#cfeaff,#9fd2f7)}
+#status{position:absolute;top:12px;right:14px;color:#fff;text-shadow:0 1px 4px rgba(0,30,60,.85);font-size:13px;text-align:right;z-index:5}
+/* ---------- phone-in-phone ---------- */
+#phone{display:none;position:absolute;inset:0;flex-direction:column}
+#phone .pstatus{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 6px) 18px 2px;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 3px rgba(0,30,60,.7)}
+#phone .pstatus .sig{font-size:12px;letter-spacing:2px}
+#phone .psearch{margin:8px 14px 4px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:24px;padding:10px 16px;box-shadow:0 4px 16px rgba(8,40,80,.3);color:#5a7186;font-size:15px;border:0;width:calc(100% - 28px);text-align:left}
+#pgridwrap{flex:1;overflow:hidden;position:relative}
+#pgrid{display:flex;height:100%;transition:transform .28s ease}
+.ppage{flex:0 0 100%;display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:6px 2px;padding:12px 10px}
+.papp{background:none;border:0;color:#fff;text-shadow:0 1px 3px rgba(0,30,60,.85);padding:6px 0 4px;min-height:78px;border-radius:14px}
+.papp:active{background:rgba(255,255,255,.3)}
+.papp .ic{width:54px;height:54px;margin:0 auto;border-radius:14px;display:grid;place-items:center;font-size:29px;background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(190,225,250,.55));box-shadow:0 4px 12px rgba(8,40,80,.35),inset 0 1px 0 #fff;position:relative}
+.papp .lb{font-size:11px;margin-top:4px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.papp.off{opacity:.55}.papp.off .ic{filter:grayscale(.8)}
+.papp .sd{position:absolute;top:-3px;right:-3px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+#pdots{display:flex;gap:7px;justify-content:center;padding:4px}
+#pdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}
+#pdots i.on{background:#fff}
+#pdock{margin:4px 10px 8px;border-radius:24px;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px 4px}
+#pnav{display:flex;justify-content:space-around;align-items:center;background:rgba(10,25,45,.82);padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 10px)}
+#pnav button{background:none;border:0;color:#e8f2fb;font-size:19px;min-width:72px;min-height:40px}
+#psheet{position:absolute;inset:0;background:rgba(240,248,255,.97);z-index:40;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px}
+#psheet.open{display:flex}
+#pq{width:100%;padding:12px 16px;border-radius:24px;border:1px solid #a9cbe8;font-size:16px;outline:none}
+#presults{overflow:auto;margin-top:10px}
+@media (max-width:760px){#desktop,#taskbar,#orb,#start{display:none!important}#phone{display:flex}}
+body.force-phone #desktop,body.force-phone #taskbar,body.force-phone #orb,body.force-phone #start{display:none!important}
+body.force-phone #phone{display:flex}
+body.force-desktop #phone{display:none!important}
+
+#windows{position:absolute;inset:0 0 52px 0;pointer-events:none;z-index:20}
+.win{position:absolute;width:min(980px,92vw);height:min(680px,84vh);border-radius:12px;overflow:hidden;pointer-events:auto;display:flex;flex-direction:column;resize:both;min-width:320px;min-height:240px}
+.win .bar{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:move;user-select:none;color:#08304f;font-weight:600;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.win .bar .sp{flex:1}.win iframe{flex:1;border:0;width:100%;background:#fff}
+.win .wbtn{width:34px;height:24px;border-radius:5px;border:1px solid rgba(255,255,255,.8);background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(170,215,250,.6));font-size:13px}
+.win .wbtn.close{background:linear-gradient(180deg,#f6b08a,#e06a3b);color:#fff}
+.win.hidden,.pinst.hidden{visibility:hidden;pointer-events:none}
+.pinst{position:absolute;inset:0 0 64px 0;z-index:30;background:#fff}
+.pinst iframe{width:100%;height:100%;border:0}
+#pnav{position:relative;z-index:50}
+#nav-awake{font-size:15px!important;min-width:56px!important}
+#nav-awake.on{color:#ffe27a;text-shadow:0 0 10px #ffd23e}
+.rcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.85);border:1px solid #b9d6ee;border-radius:14px;padding:12px;margin:0 0 10px;font-size:16px;color:var(--ink)}
+.rcard .ic{font-size:30px}.rcard small{display:block;color:#55708c}
+.rcard .kill{margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid #d8a7a7;background:#fff0f0;color:#b03030;font-size:17px}
+</style></head><body>
+<div id="status"></div>
+<div id="desktop"></div><div id="windows"></div>
+<button id="orb" aria-label="Start" title="Start"><svg viewBox="0 0 40 40"><g fill="rgba(255,255,255,.92)"><path d="M6 9 L18 7.4 L18 18.6 L6 18.6 Z"/><path d="M20.4 7.1 L34 5.2 L34 18.6 L20.4 18.6 Z"/><path d="M6 21 L18 21 L18 32.2 L6 30.6 Z"/><path d="M20.4 21 L34 21 L34 34.4 L20.4 32.5 Z"/></g></svg></button>
+<div id="taskbar"><span id="pins" style="display:flex;gap:6px"></span>
+<div id="tray"><div id="clock"></div><div class="d" id="date"></div></div></div>
+<div id="start" class="glass"><div class="cols">
+<div class="left" id="startlist"></div>
+<div class="right">
+<button id="r-all">All services</button>
+<button id="r-classic">Classic launcher</button>
+<button id="r-phone">Phone view</button>
+<button id="r-open">Open now</button><button id="r-refresh">Refresh status</button>
+<p style="font-size:12px;opacity:.92;text-shadow:0 1px 2px rgba(0,40,90,.6)" id="r-count"></p>
+</div></div>
+<div id="searchbar"><input id="q" placeholder="Search programs and files" autocomplete="off"></div></div>
+<div id="ctx"></div>
+
+<div id="phone">
+<div class="pstatus"><span id="ptime"></span><span class="sig">▂▄▆ ▰▰▰▱</span></div>
+<button class="psearch" id="psearchbtn">🔍&nbsp; Search services</button>
+<div id="pgridwrap"><div id="pgrid"></div></div>
+<div id="pdots"></div>
+<div id="pdock" class="glass"></div>
+<div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-home" aria-label="Home">○</button><button id="nav-back" aria-label="Back">◁</button><button id="nav-awake" aria-label="Awake" title="Awake: keep screen on">☀</button></div>
+<div id="psheet"><input id="pq" placeholder="Search services" autocomplete="off"><div id="presults"></div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search);
+if(params.get('mode')==='phone')document.body.classList.add('force-phone');
+if(params.get('mode')==='desktop')document.body.classList.add('force-desktop');
+let services=[],state={pins:[],usage:{},recent:[],positions:{}},opened=new Set(),query='',semantic={},semFor='',page=0;
+const byId=id=>services.find(s=>s.id===id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function api(action,data){try{let r=await fetch('/api/aero-state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
+if(r.ok){state=await r.json();renderAll()}}catch(e){}}
+const instances=new Map();let zTop=20,foreground=null;
+const NO_EMBED=new Set(['printer']);
+function isPhone(){return document.body.classList.contains('force-phone')||innerWidth<=760}
+function launch(s){if(!s)return;api('launch',{id:s.id});closeStart();closeSheet();
+if(NO_EMBED.has(s.id)){window.open(s.url,'_blank');return}
+openInstance(s)}
+function openInstance(s){let inst=instances.get(s.id);
+if(!inst){let el=document.createElement('div');
+let frame='<iframe src="'+esc(s.url)+'" allow="autoplay; microphone; camera; fullscreen; clipboard-write" title="'+esc(s.name)+'"></iframe>';
+if(isPhone()){el.className='pinst';el.innerHTML=frame;$('phone').appendChild(el)}
+else{el.className='win glass';let n=instances.size;
+el.style.left=(120+n*36)+'px';el.style.top=(46+n*30)+'px';
+el.innerHTML='<div class="bar"><span>'+esc(s.icon||'🧩')+'</span><span>'+esc(s.name)+'</span><span class="sp"></span>'
++'<button class="wbtn" data-w="ext" title="Open in browser tab">⧉</button>'
++'<button class="wbtn" data-w="min" title="Minimize (keeps running)">—</button>'
++'<button class="wbtn close" data-w="close" title="Close instance">✕</button></div>'+frame;
+$('windows').appendChild(el);
+el.querySelector('[data-w=min]').onclick=()=>{el.classList.add('hidden');if(foreground===s.id)foreground=null;renderTaskbar()};
+el.querySelector('[data-w=close]').onclick=()=>closeInstance(s.id);
+el.querySelector('[data-w=ext]').onclick=()=>window.open(s.url,'_blank');
+dragWindow(el)}
+inst={el,s,since:new Date()};instances.set(s.id,inst)}
+foreground=s.id;inst.el.classList.remove('hidden');inst.el.style.zIndex=++zTop;renderTaskbar()}
+function closeInstance(id){let inst=instances.get(id);if(!inst)return;
+inst.el.remove();instances.delete(id);if(foreground===id)foreground=null;renderTaskbar()}
+function backgroundAll(){instances.forEach(i=>i.el.classList.add('hidden'));foreground=null;renderTaskbar()}
+function dragWindow(el){let bar=el.querySelector('.bar'),sx,sy,ox,oy;
+bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;
+sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;el.style.zIndex=++zTop;
+bar.setPointerCapture(e.pointerId)});
+bar.addEventListener('pointermove',e=>{if(sx===undefined)return;
+el.style.left=Math.max(0,ox+e.clientX-sx)+'px';el.style.top=Math.max(0,oy+e.clientY-sy)+'px'});
+bar.addEventListener('pointerup',()=>sx=undefined)}
+function stateDot(s){return s.state==='busy'?'busy':(s.online?'on':'off')}
+/* fuzzy search: same scorer family as classic launcher v1.0.60 */
+function words(t){return String(t||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)}
+function squeeze(w){return w.replace(/(.)\1+/g,'$1')}
+function subseq(n,h){let i=0;for(let c of h)if(c===n[i])i++;return i===n.length}
+function tok(q,w){if(!q||!w)return 0;if(w===q)return 100;if(w.startsWith(q))return 92;
+if(w.includes(q))return 84;let sq=squeeze(q),sw=squeeze(w);
+if(sw===sq)return 82;if(sw.startsWith(sq))return 79;if(sw.includes(sq))return 72;
+if(q.length>=3&&subseq(q,w))return 56;return 0}
+function score(s,q){let tot=0;for(let qw of words(q)){let best=0;
+for(let [t,wt] of [[s.name,3],[s.keywords,1.6],[s.desc,1.4],[s.type,1.2],[s.origin,1]])
+for(let w of words(t))best=Math.max(best,tok(qw,w)*wt);
+if(!best)return 0;tot+=best}
+if(s.name.toLowerCase().includes(q))tot+=120;return tot}
+function results(q){q=q.trim().toLowerCase();
+return services.map(s=>{let f=q?score(s,q):1,ai=(semFor===q&&semantic[s.id])||0;
+return{s,f,ai,aiOnly:!!(q&&!f&&ai),sc:q?f+ai*300:1}})
+.filter(x=>x.f>0||x.ai>0).sort((a,b)=>q?b.sc-a.sc||a.s.name.localeCompare(b.s.name):a.s.name.localeCompare(b.s.name))}
+let semTimer=null,semSeq=0;
+function scheduleSemantic(q){clearTimeout(semTimer);if(q.trim().length<3){semantic={};semFor='';return}
+semTimer=setTimeout(async()=>{let seq=++semSeq;try{
+let j=await fetch('/api/semantic-search?q='+encodeURIComponent(q.trim())).then(r=>r.json());
+if(seq!==semSeq)return;semantic={};if(j&&j.ok)for(let x of j.results||[])semantic[x.id]=x.score;
+semFor=q.trim().toLowerCase();renderStart();renderPhoneResults()}catch(e){}},400)}
+/* ---------- desktop ---------- */
+function defaultPos(i){let colH=Math.max(1,Math.floor((innerHeight-70)/104));
+return{x:14+Math.floor(i/colH)*100,y:14+(i%colH)*104}}
+function renderDesktop(){let d=$('desktop');d.innerHTML='';
+services.forEach((s,i)=>{let p=state.positions[s.id]||defaultPos(i);
+let b=document.createElement('button');b.className='dicon'+(s.online?'':' off');
+b.style.left=p.x+'px';b.style.top=p.y+'px';b.dataset.id=s.id;
+b.title=s.name+' — '+(s.state==='busy'?'Busy':s.online?'Online':'Offline')+' (double-click to open, right-click to pin)';
+b.innerHTML=`<div class="ic">${esc(s.icon||'🧩')}</div><div class="lb">${esc(s.name)}</div><div class="dot ${stateDot(s)}"></div>`;
+b.addEventListener('dblclick',()=>launch(s));
+b.addEventListener('contextmenu',e=>{e.preventDefault();showCtx(e.clientX,e.clientY,s)});
+dragify(b,s);d.appendChild(b)})}
+function dragify(el,s){let sx,sy,ox,oy,moved=false;
+el.addEventListener('pointerdown',e=>{if(e.button!==0)return;sx=e.clientX;sy=e.clientY;
+ox=el.offsetLeft;oy=el.offsetTop;moved=false;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',e=>{if(sx===undefined)return;
+let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;
+if(moved){el.style.left=Math.max(0,ox+dx)+'px';el.style.top=Math.max(0,oy+dy)+'px'}});
+el.addEventListener('pointerup',()=>{if(moved){state.positions[s.id]={x:el.offsetLeft,y:el.offsetTop};
+api('positions',{positions:state.positions})}sx=undefined})}
+function renderTaskbar(){let ids=[...state.pins,...[...instances.keys()].filter(id=>!state.pins.includes(id))];
+$('pins').innerHTML=ids.map(id=>{let s=byId(id);if(!s)return'';
+return`<button class="tbtn ${instances.has(id)?'opened':''}" data-id="${id}" title="${esc(s.name)}">${esc(s.icon||'🧩')}<span class="run"></span></button>`}).join('');
+document.querySelectorAll('.tbtn').forEach(b=>{let s=byId(b.dataset.id);
+b.onclick=()=>launch(s);b.oncontextmenu=e=>{e.preventDefault();showCtx(e.clientX,e.clientY-10,s)}})}
+function srow(x){let s=x.s;return`<button class="srow" data-id="${s.id}"><span class="ic">${esc(s.icon||'🧩')}</span>
+<span>${esc(s.name)}<small>${esc(s.desc||s.type||'')}</small></span>
+${x.aiOnly?'<span class="badge">AI match</span>':''}
+<span class="dot ${stateDot(s)}" style="margin:0"></span></button>`}
+function renderStart(){let el=$('startlist');
+if(query.trim()){let r=results(query);
+el.innerHTML='<h4>Search results</h4>'+(r.length?r.slice(0,14).map(srow).join(''):'<p style="padding:6px">No matches.</p>')}
+else{let pinned=state.pins.map(byId).filter(Boolean);
+let most=Object.entries(state.usage).sort((a,b)=>b[1]-a[1]).map(([id])=>byId(id)).filter(Boolean)
+.filter(s=>!state.pins.includes(s.id)).slice(0,6);
+el.innerHTML='<h4>Pinned</h4>'+pinned.map(s=>srow({s})).join('')
++(most.length?'<h4>Most used</h4>'+most.map(s=>srow({s})).join(''):'')
++'<h4>All services</h4>'+services.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s=>srow({s})).join('')}
+el.querySelectorAll('.srow').forEach(b=>{let s=byId(b.dataset.id);
+b.onclick=()=>launch(s);b.oncontextmenu=e=>{e.preventDefault();showCtx(e.clientX,e.clientY,s)}});
+$('r-count').textContent=services.length+' services · '+services.filter(s=>s.online).length+' online'}
+function closeStart(){$('start').classList.remove('open')}
+$('orb').onclick=e=>{e.stopPropagation();let st=$('start');st.classList.toggle('open');
+if(st.classList.contains('open')){renderStart();setTimeout(()=>$('q').focus(),30)}};
+$('q').addEventListener('input',e=>{query=e.target.value;scheduleSemantic(query);renderStart()});
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){let r=results(query);if(r.length)launch(r[0].s)}
+if(e.key==='Escape'){closeStart()}});
+document.addEventListener('click',e=>{if(!$('start').contains(e.target)&&e.target.id!=='orb')closeStart();
+if(!$('ctx').contains(e.target))$('ctx').style.display='none'});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeStart();closeSheet();$('ctx').style.display='none'}});
+$('r-all').onclick=()=>{query='';$('q').value='';renderStart();$('startlist').scrollTop=1e6};
+$('r-classic').onclick=()=>location.href='/';
+$('r-phone').onclick=()=>location.href='/aero?mode=phone';
+$('r-refresh').onclick=()=>load(true);
+function showCtx(x,y,s){let c=$('ctx');let pinned=state.pins.includes(s.id);
+c.innerHTML=`<button data-a="open">Open</button><button data-a="pin">${pinned?'Unpin from taskbar':'Pin to taskbar'}</button>`;
+c.style.display='block';c.style.left=Math.min(x,innerWidth-200)+'px';
+c.style.top=Math.min(y,innerHeight-110)+'px';
+c.querySelectorAll('button').forEach(b=>b.onclick=()=>{c.style.display='none';
+if(b.dataset.a==='open')launch(s);else api(pinned?'unpin':'pin',{id:s.id})})}
+/* ---------- phone ---------- */
+const PER_PAGE=24;
+function papp(s){return`<button class="papp ${s.online?'':'off'}" data-id="${s.id}">
+<div class="ic">${esc(s.icon||'🧩')}<span class="sd" style="background:${s.state==='busy'?'#ffb020':s.online?'#5ee05e':'#e5484d'}"></span></div>
+<div class="lb">${esc(s.name)}</div></button>`}
+function renderPhone(){let sorted=services.slice().sort((a,b)=>a.name.localeCompare(b.name));
+let pages=[];for(let i=0;i<sorted.length;i+=PER_PAGE)pages.push(sorted.slice(i,i+PER_PAGE));
+$('pgrid').innerHTML=pages.map(pg=>`<div class="ppage">${pg.map(papp).join('')}</div>`).join('');
+$('pdots').innerHTML=pages.map((_,i)=>`<i class="${i===page?'on':''}"></i>`).join('');
+$('pgrid').style.transform=`translateX(-${page*100}%)`;
+let dock=state.pins.slice(0,4).map(byId).filter(Boolean);
+$('pdock').innerHTML=dock.map(papp).join('');
+document.querySelectorAll('#phone .papp').forEach(b=>{
+let s=byId(b.dataset.id),timer=null;
+b.onclick=()=>launch(s);
+b.addEventListener('pointerdown',()=>{timer=setTimeout(()=>{
+let pinned=state.pins.includes(s.id);
+if(confirm((pinned?'Unpin ':'Pin ')+s.name+(pinned?' from':' to')+' the dock/taskbar?'))
+api(pinned?'unpin':'pin',{id:s.id})},650)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>clearTimeout(timer)))})}
+let touchX=null;
+$('pgridwrap').addEventListener('touchstart',e=>touchX=e.touches[0].clientX,{passive:true});
+$('pgridwrap').addEventListener('touchend',e=>{if(touchX===null)return;
+let dx=e.changedTouches[0].clientX-touchX;let max=Math.ceil(services.length/PER_PAGE)-1;
+if(dx<-45)page=Math.min(max,page+1);if(dx>45)page=Math.max(0,page-1);
+touchX=null;renderPhone()},{passive:true});
+function closeSheet(){$('psheet').classList.remove('open')}
+function openSheet(html){$('psheet').classList.add('open');if(html!==undefined)$('presults').innerHTML=html}
+function renderPhoneResults(){if(!$('psheet').classList.contains('open')||!$('pq').value.trim())return;
+let r=results($('pq').value);
+$('presults').innerHTML=r.length?r.map(x=>srow(x)).join(''):'<p>No matches.</p>';
+$('presults').querySelectorAll('.srow').forEach(b=>b.onclick=()=>launch(byId(b.dataset.id)))}
+$('psearchbtn').onclick=()=>{openSheet('');setTimeout(()=>$('pq').focus(),40)};
+$('pq').addEventListener('input',e=>{scheduleSemantic(e.target.value);renderPhoneResults()});
+$('pq').addEventListener('keydown',e=>{if(e.key==='Enter'){let r=results($('pq').value);if(r.length)launch(r[0].s)}});
+$('nav-home').onclick=()=>{closeSheet();backgroundAll();page=0;renderPhone()};
+$('nav-back').onclick=()=>{if($('psheet').classList.contains('open'))closeSheet();else if(foreground){backgroundAll()}else if(page>0){page--;renderPhone()}};
+function recentsHTML(){let open=[...instances.values()];
+let head='<h4 style="margin:4px">Open now</h4>';
+if(!open.length)return head+'<p>Nothing open. Launch a service and it stays alive here — music keeps playing while you use another app.</p>';
+return head+open.map(i=>'<div class="rcard" data-id="'+i.s.id+'"><span class="ic">'+esc(i.s.icon||'🧩')+'</span>'
++'<span>'+esc(i.s.name)+'<small>'+(foreground===i.s.id?'Foreground':'Running in background')+' · open since '
++i.since.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</small></span>'
++'<button class="kill" data-kill="'+i.s.id+'" aria-label="Close '+esc(i.s.name)+'">✕</button></div>').join('')}
+function wireRecents(){$('presults').querySelectorAll('.rcard').forEach(c=>{
+c.onclick=e=>{if(e.target.dataset.kill)return;closeSheet();openInstance(byId(c.dataset.id))};
+c.querySelector('.kill').onclick=()=>{closeInstance(c.dataset.id);openSheet(recentsHTML());wireRecents()}})}
+$('nav-recents').onclick=()=>{openSheet(recentsHTML());wireRecents()};
+$('r-open').onclick=()=>{let el=$('startlist');query='';$('q').value='';
+el.innerHTML=recentsHTML();el.querySelectorAll('.rcard').forEach(c=>{
+c.onclick=e=>{if(e.target.dataset.kill)return;closeStart();openInstance(byId(c.dataset.id))};
+c.querySelector('.kill').onclick=()=>{closeInstance(c.dataset.id);$('r-open').click()}})};
+/* ---------- shared ---------- */
+function tick(){let n=new Date();
+$('clock').textContent=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+$('date').textContent=n.toLocaleDateString([],{month:'numeric',day:'numeric',year:'numeric'});
+$('ptime').textContent=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+setInterval(tick,5000);tick();
+function renderAll(){renderDesktop();renderTaskbar();renderStart();renderPhone();
+$('status').textContent=services.length+' services · '+services.filter(s=>s.online).length+' online'}
+async function load(force){try{
+let [a,b]=await Promise.all([fetch('/api/services'+(force?'?force=1':''),{cache:'no-store'}).then(r=>r.json()),
+fetch('/api/aero-state',{cache:'no-store'}).then(r=>r.json())]);
+services=a.services||[];state={...state,...b};try{localStorage.setItem('aero-cache',JSON.stringify({services,state}))}catch(e){}renderAll();
+}catch(e){$('status').textContent='Could not load services — pull to retry / Refresh status'}}
+let wakeLock=null;
+$('nav-awake').onclick=async()=>{try{
+if(wakeLock){await wakeLock.release();wakeLock=null;$('nav-awake').classList.remove('on')}
+else{wakeLock=await navigator.wakeLock.request('screen');$('nav-awake').classList.add('on');
+wakeLock.addEventListener('release',()=>{wakeLock=null;$('nav-awake').classList.remove('on')})}
+}catch(e){alert('Awake (wake lock) is not available in this browser.')}};
+addEventListener('resize',()=>renderDesktop());
+try{let c=JSON.parse(localStorage.getItem('aero-cache')||'null');
+if(c&&c.services&&c.services.length){services=c.services;state={...state,...c.state};renderAll()}
+else $('status').textContent='Loading services…'}catch(e){}
+load().then(()=>{let demo=params.get('demo');
+if(demo)demo.split(',').forEach(id=>{let s=byId(id.trim());if(s)openInstance(s)})});
+</script></body></html>

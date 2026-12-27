@@ -293,6 +293,43 @@ def semantic_search(q):
             _semantic_query_cache[key] = (time.time(), payload)
     return payload
 
+# Aero desktop/phone-in-phone state (v1.1.0, Andrew Dec 27 2026):
+# pins, launch counts, recents, desktop icon positions. Server-side
+# so Mac desktop and iPhone share one pinned set + most-used list.
+AERO_STATE = ROOT/'aero-state.json'
+_aero_lock = threading.Lock()
+AERO_DEFAULT = {'pins':['jukebox','jellyfin','bark-counter','porch-camera'],
+                'usage':{},'recent':[],'positions':{}}
+def aero_load():
+    try:
+        d=json.loads(AERO_STATE.read_text())
+        if isinstance(d,dict):
+            out=dict(AERO_DEFAULT); out.update({k:d[k] for k in AERO_DEFAULT if k in d}); return out
+    except Exception: pass
+    return json.loads(json.dumps(AERO_DEFAULT))
+def aero_save(st):
+    tmp=AERO_STATE.with_suffix('.tmp'); tmp.write_text(json.dumps(st)); tmp.replace(AERO_STATE)
+def aero_apply(action, data):
+    reg={s['id'] for s in json.loads((ROOT/'registry.json').read_text())['services']}
+    with _aero_lock:
+        st=aero_load(); sid=str(data.get('id') or '')
+        if action in ('pin','unpin','launch') and sid not in reg:
+            return None
+        if action=='pin' and sid not in st['pins']: st['pins'].append(sid)
+        elif action=='unpin': st['pins']=[x for x in st['pins'] if x!=sid]
+        elif action=='launch':
+            st['usage'][sid]=int(st['usage'].get(sid,0))+1
+            st['recent']=[x for x in st['recent'] if x!=sid]; st['recent'].insert(0,sid)
+            st['recent']=st['recent'][:12]
+        elif action=='positions':
+            pos=data.get('positions') or {}
+            st['positions']={k:{'x':float(v['x']),'y':float(v['y'])}
+                for k,v in pos.items() if k in reg and isinstance(v,dict)
+                and isinstance(v.get('x'),(int,float)) and isinstance(v.get('y'),(int,float))}
+        else: return None
+        st['pins']=[x for x in st['pins'] if x in reg][:12]
+        aero_save(st); return st
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(PUB),**k)
     def end_headers(self):
@@ -318,8 +355,22 @@ class H(SimpleHTTPRequestHandler):
             force='force=1' in self.path
             body=json.dumps({'services':services(force=force),'checked':cache['t'],'pc':cache.get('pc')}).encode()
             self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
+        if self.path.startswith('/api/aero-state'):
+            body=json.dumps(aero_load()).encode()
+            self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
+        if self.path=='/aero' or self.path.startswith('/aero?'): self.path='/aero.html'
         if self.path=='/': self.path='/index.html'
         super().do_GET()
+    def do_POST(self):
+        if self.path.startswith('/api/aero-state'):
+            try:
+                n=int(self.headers.get('Content-Length') or 0)
+                data=json.loads(self.rfile.read(min(n,65536)) or b'{}')
+                st=aero_apply(str(data.get('action') or ''), data)
+            except Exception: st=None
+            body=json.dumps(st or {'ok':False}).encode()
+            self.send_response(200 if st else 400); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
+        self.send_response(404); self.end_headers()
     def log_message(self,*a): pass
 if __name__=='__main__':
     print('service-launcher 127.0.0.1:8112',flush=True)

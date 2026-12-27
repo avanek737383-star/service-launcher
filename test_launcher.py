@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v46' in sw and 'launcher-v45' not in sw
+assert 'launcher-v47' in sw and 'launcher-v46' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v46' in sw and 'launcher-v45' not in sw
+assert 'launcher-v47' in sw and 'launcher-v46' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v46' in sw and 'launcher-v45' not in sw
+assert 'launcher-v47' in sw and 'launcher-v46' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v46' in sw and 'launcher-v45' not in sw
+assert 'launcher-v47' in sw and 'launcher-v46' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v46' in sw and 'launcher-v45' not in sw
+assert 'launcher-v47' in sw and 'launcher-v46' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.0.63"
+assert open("VERSION").read().strip()=="1.1.0"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
@@ -470,3 +470,28 @@ _src = pathlib.Path('server.py').read_text()
 assert "wrap_socket(raw, server_hostname=name)" in _src
 assert "conn.request('POST', '/api/embed'" in _src
 print('embed TLS transport ok')
+
+# v1.1.0 Aero state: pins/usage/recent/positions, unknown ids rejected
+with tempfile.TemporaryDirectory() as _td:
+    _orig_aero = server.AERO_STATE
+    server.AERO_STATE = pathlib.Path(_td) / 'aero-state.json'
+    try:
+        _st = server.aero_load()
+        assert _st['pins'] and 'porch-camera' in _st['pins'], _st
+        _st = server.aero_apply('pin', {'id': 'hitster'})
+        assert 'hitster' in _st['pins']
+        _st = server.aero_apply('unpin', {'id': 'hitster'})
+        assert 'hitster' not in _st['pins']
+        _st = server.aero_apply('launch', {'id': 'jukebox'})
+        _st = server.aero_apply('launch', {'id': 'jukebox'})
+        assert _st['usage']['jukebox'] == 2 and _st['recent'][0] == 'jukebox'
+        assert server.aero_apply('pin', {'id': 'nope-not-real'}) is None
+        _st = server.aero_apply('positions', {'positions': {'jukebox': {'x': 10, 'y': 20}, 'bad': {'x': 1, 'y': 2}}})
+        assert _st['positions'] == {'jukebox': {'x': 10.0, 'y': 20.0}}, _st
+        assert server.aero_load()['usage']['jukebox'] == 2  # persisted
+    finally:
+        server.AERO_STATE = _orig_aero
+_aero_html = pathlib.Path('public/aero.html').read_text()
+for _needle in ('id="orb"', 'id="taskbar"', 'id="start"', 'id="pdock"', 'nav-recents', '/api/aero-state', '/api/semantic-search'):
+    assert _needle in _aero_html, _needle
+print('aero state ok')

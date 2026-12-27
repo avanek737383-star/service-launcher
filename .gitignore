@@ -2,3 +2,4 @@ server.log
 server-error.log
 __pycache__/
 semantic-cache.json
+aero-state.json
