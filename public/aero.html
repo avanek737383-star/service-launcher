@@ -113,12 +113,14 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 10px rgba(255,255,25
 .wbtn.close{width:46px;border-radius:0 8px 5px 0;color:#fff;text-shadow:0 1px 2px rgba(90,10,0,.7);
 background:linear-gradient(180deg,#f3b49a,#e8835f 42%,#d8542e 55%,#c7431f)}
 .wbtn.close:hover{background:linear-gradient(180deg,#ffc4ab,#f5986f 42%,#ee6a3d 55%,#dd5227);box-shadow:0 0 14px rgba(255,140,90,.95),inset 0 1px 0 rgba(255,255,255,.8)}
+.win{transition:left .26s cubic-bezier(.22,.9,.3,1),top .26s cubic-bezier(.22,.9,.3,1),width .26s cubic-bezier(.22,.9,.3,1),height .26s cubic-bezier(.22,.9,.3,1),transform .24s cubic-bezier(.3,.7,.3,1),opacity .22s ease;transform-origin:50% 100%}
+.win.dragging{transition:none}
+.win.minimizing{transform:translateY(46vh) scale(.08);opacity:0;pointer-events:none}
+.win.restoring{transform:translateY(46vh) scale(.08);opacity:0}
 .win.hidden,.pinst.hidden{visibility:hidden;pointer-events:none}
 /* ---------- phone-in-phone (unchanged functionally) ---------- */
 #phone{display:none;position:absolute;inset:0;flex-direction:column;z-index:10}
-#phone .pstatus{display:flex;justify-content:space-between;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 6px) 18px 2px;color:#fff;font-size:14px;font-weight:600;text-shadow:0 1px 3px rgba(0,30,60,.7)}
-#phone .pstatus .sig{font-size:12px;letter-spacing:2px}
-#phone .psearch{margin:8px 14px 4px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:24px;padding:10px 16px;box-shadow:0 4px 16px rgba(8,40,80,.3);color:#5a7186;font-size:15px;border:0;width:calc(100% - 28px);text-align:left}
+#phone .psearch{margin:calc(env(safe-area-inset-top,0px) + 10px) 14px 4px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:24px;padding:10px 16px;box-shadow:0 4px 16px rgba(8,40,80,.3);color:#5a7186;font-size:15px;border:0;width:calc(100% - 28px);text-align:left}
 #pgridwrap{flex:1;overflow:hidden;position:relative}
 #pgrid{display:flex;height:100%;transition:transform .28s ease}
 .ppage{flex:0 0 100%;display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:6px 2px;padding:12px 10px}
@@ -131,8 +133,14 @@ background:linear-gradient(180deg,#f3b49a,#e8835f 42%,#d8542e 55%,#c7431f)}
 #pdots{display:flex;gap:7px;justify-content:center;padding:4px}
 #pdots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.45)}
 #pdots i.on{background:#fff}
-#pdock{margin:4px 10px 8px;border-radius:24px;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px 4px}
-#pnav{display:flex;justify-content:space-around;align-items:center;background:rgba(10,25,45,.82);padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 10px);position:relative;z-index:50}
+#pdock{margin:4px 10px 8px;border-radius:22px;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 4px 4px;
+background:linear-gradient(180deg,rgba(210,238,255,.5),rgba(110,180,235,.38) 45%,rgba(30,85,150,.5));
+backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);
+border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(4,32,72,.5),inset 0 1px 0 rgba(255,255,255,.85)}
+#pnav{display:flex;justify-content:space-around;align-items:center;
+background:linear-gradient(180deg,rgba(160,215,250,.45),rgba(52,110,175,.55) 30%,rgba(14,48,96,.72));
+backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);
+border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -6px 24px rgba(4,32,72,.45),inset 0 1px 0 rgba(255,255,255,.7);padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 10px);position:relative;z-index:50}
 #pnav button{background:none;border:0;color:#e8f2fb;font-size:19px;min-width:72px;min-height:40px}
 #psheet{position:absolute;inset:0;background:rgba(240,248,255,.97);z-index:40;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px}
 #psheet.open{display:flex}
@@ -168,7 +176,6 @@ body.force-desktop #phone{display:none!important}
 <div id="ctx"></div>
 
 <div id="phone">
-<div class="pstatus"><span id="ptime"></span><span class="sig">▂▄▆ ▰▰▰▱</span></div>
 <button class="psearch" id="psearchbtn">🔍&nbsp; Search services</button>
 <div id="pgridwrap"><div id="pgrid"></div></div>
 <div id="pdots"></div>
@@ -211,11 +218,18 @@ el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='
 el.addEventListener('pointerdown',()=>{foreground=s.id;el.style.zIndex=++zTop;renderTaskbar()},true);
 dragWindow(el)}
 inst={el,s,since:new Date()};instances.set(s.id,inst)}
-foreground=s.id;inst.el.classList.remove('hidden');inst.el.style.zIndex=++zTop;renderTaskbar()}
+let wasHidden=inst.el.classList.contains('hidden');
+foreground=s.id;inst.el.classList.remove('hidden');inst.el.style.zIndex=++zTop;
+if(wasHidden&&!isPhone()){inst.el.classList.add('restoring');
+requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('restoring')))}
+renderTaskbar()}
 function closeInstance(id){let inst=instances.get(id);if(!inst)return;
 inst.el.remove();instances.delete(id);if(foreground===id)foreground=null;renderTaskbar()}
 function minimizeInstance(id){let inst=instances.get(id);if(!inst)return;
-inst.el.classList.add('hidden');if(foreground===id)foreground=null;renderTaskbar()}
+if(foreground===id)foreground=null;
+if(isPhone()||inst.el.classList.contains('hidden')){inst.el.classList.add('hidden');renderTaskbar();return}
+inst.el.classList.add('minimizing');renderTaskbar();
+setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}
 function toggleMax(id){let inst=instances.get(id);if(!inst||isPhone())return;let el=inst.el;
 let btn=el.querySelector('[data-w=max]');
 if(el.classList.contains('max')){el.classList.remove('max');
@@ -226,14 +240,19 @@ el.classList.add('max');el.style.left='0px';el.style.top='0px';
 el.style.width='100%';el.style.height='100%';
 btn.textContent='❐';btn.title='Restore Down';btn.setAttribute('aria-label','Restore Down')}
 foreground=id;el.classList.remove('hidden');el.style.zIndex=++zTop;renderTaskbar()}
-function backgroundAll(){instances.forEach(i=>i.el.classList.add('hidden'));foreground=null;renderTaskbar()}
+function backgroundAll(){let ids=[...instances.keys()];foreground=null;
+ids.forEach(id=>{let inst=instances.get(id);
+if(isPhone()||inst.el.classList.contains('hidden'))inst.el.classList.add('hidden');
+else{inst.el.classList.add('minimizing');
+setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}});
+renderTaskbar()}
 function dragWindow(el){let bar=el.querySelector('.bar'),sx,sy,ox,oy;
 bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||el.classList.contains('max'))return;
-sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;el.style.zIndex=++zTop;
+sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;el.style.zIndex=++zTop;el.classList.add('dragging');
 bar.setPointerCapture(e.pointerId)});
 bar.addEventListener('pointermove',e=>{if(sx===undefined)return;
 el.style.left=Math.max(0,ox+e.clientX-sx)+'px';el.style.top=Math.max(0,oy+e.clientY-sy)+'px'});
-bar.addEventListener('pointerup',()=>sx=undefined)}
+bar.addEventListener('pointerup',()=>{sx=undefined;el.classList.remove('dragging')})}
 function stateDot(s){return s.state==='busy'?'busy':(s.online?'on':'off')}
 /* fuzzy search: same scorer family as classic launcher v1.0.60 */
 function words(t){return String(t||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)}
@@ -377,7 +396,7 @@ c.querySelector('.kill').onclick=()=>{closeInstance(c.dataset.id);$('r-open').cl
 function tick(){let n=new Date();
 $('clock').textContent=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 $('date').textContent=n.toLocaleDateString([],{month:'numeric',day:'numeric',year:'numeric'});
-$('ptime').textContent=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}
+}
 setInterval(tick,5000);tick();
 function renderAll(){renderDesktop();renderTaskbar();renderStart();renderPhone();
 $('status').textContent=services.length+' services · '+services.filter(s=>s.online).length+' online'}
