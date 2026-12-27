@@ -540,6 +540,6 @@ print("aero round5 orb+drag ok")
 
 
 # v1.1.7 Start menu restructure (Andrew Dec 27 2026): true Win7 All Programs.
-assert "id="allprog"" in _aero and "All Services" in _aero
+assert 'id="allprog"' in _aero and "All Services" in _aero
 assert "startView" in _aero and "min-height:300px" in _aero
 print("aero startmenu ok")
