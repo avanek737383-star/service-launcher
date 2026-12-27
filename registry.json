@@ -594,6 +594,19 @@
       "type": "Tools"
     },
     {
+      "desc": "Own-hardware directions \u2014 US + Canada, no telemetry, Jukebox built in",
+      "health": "http://127.0.0.1:8530/",
+      "host": "nuc",
+      "icon": "\ud83d\uddfa\ufe0f",
+      "id": "vanek-maps",
+      "keywords": "maps directions navigation route routing gps drive driving turn by turn valhalla openstreetmap osm canada address search eta jukebox music",
+      "name": "VanEk Maps",
+      "origin": "NUC + Dan PC",
+      "port": 8530,
+      "start": "On the NUC: sudo rc-service vanek-maps restart; routing (Valhalla) runs on Dan PC",
+      "type": "Explore"
+    },
+    {
       "desc": "Record + transcribe locally with whisper.cpp",
       "health": "http://127.0.0.1:8488/api/status",
       "host": "nuc",
