@@ -17,6 +17,7 @@ button{font:inherit;cursor:pointer}
 .em{display:inline-flex;align-items:center;justify-content:center;line-height:1;transform:translateY(-.07em)}
 .dicon .ic{font-size:48px;line-height:1;height:54px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 5px rgba(0,26,60,.55))}
 .dicon .lb{line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#snapghost{position:absolute;width:88px;height:104px;border:1.5px dashed rgba(255,255,255,.9);border-radius:6px;background:rgba(51,153,255,.28);display:none;pointer-events:none;z-index:1}
 .dicon.off{opacity:.55}.dicon.off .ic{filter:grayscale(.8) drop-shadow(0 4px 5px rgba(0,26,60,.5))}
 .dot{width:8px;height:8px;border-radius:50%;margin:3px auto 0;border:1px solid rgba(255,255,255,.95);box-shadow:0 1px 3px rgba(0,30,60,.6)}
 .dot.on{background:#5ee05e}.dot.busy{background:#ffb020}.dot.off{background:#e5484d}
@@ -99,14 +100,20 @@ text-shadow:0 0 9px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.8)}
 .win iframe{flex:1;min-width:0;min-height:0;border:1px solid rgba(20,60,105,.55);width:100%;max-width:100%;display:block;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
 /* Win7 edge/corner resize handles (Andrew Dec 27: grab edges like real Win7) */
 .rz{position:absolute;z-index:6;touch-action:none}
-.rz.n{top:0;left:14px;right:14px;height:8px;cursor:ns-resize}.rz.s{bottom:0;left:14px;right:14px;height:8px;cursor:ns-resize}
+.rz.n{top:0;left:14px;right:150px;height:8px;cursor:ns-resize}.rz.s{bottom:0;left:14px;right:14px;height:8px;cursor:ns-resize}
 .rz.e{right:0;top:14px;bottom:14px;width:8px;cursor:ew-resize}.rz.w{left:0;top:14px;bottom:14px;width:8px;cursor:ew-resize}
 .rz.ne{top:0;right:0;width:16px;height:16px;cursor:nesw-resize}.rz.sw{bottom:0;left:0;width:16px;height:16px;cursor:nesw-resize}
 .rz.nw{top:0;left:0;width:16px;height:16px;cursor:nwse-resize}.rz.se{bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize}
 .win.max .rz{display:none}
 body.resizing #dragshield{cursor:var(--rzcursor,default)}
 .win.resizing{transition:none}
-.win .cap{display:flex;margin:-5px -8px 0 0}
+.win .cap{display:flex;margin:-5px -8px 0 0;position:relative;z-index:8}
+.wbtn{position:relative}
+.wbtn::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;z-index:20;
+background:linear-gradient(180deg,#fdfdfd,#e8f2fa);color:#12334f;border:1px solid #8aa9c4;border-radius:3px;
+box-shadow:0 4px 14px rgba(4,32,72,.4);padding:3px 8px;font-size:11.5px;white-space:nowrap;
+opacity:0;pointer-events:none;transition:opacity .12s ease .45s}
+.wbtn:hover::after{opacity:1}
 .wbtn{width:28px;height:19px;padding:0;display:grid;place-items:center;font-size:11px;line-height:1;color:#0a2c4c;
 border:1px solid rgba(255,255,255,.85);border-top:0;margin-left:-1px;
 background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(190,226,252,.5) 48%,rgba(130,190,238,.55));
@@ -292,9 +299,9 @@ else{el.style.left=(120+n*36)+'px';el.style.top=(46+n*30)+'px';
    that it fits without its own horizontal scroll (Andrew Dec 27) */
 if(s.id==='router'){el.style.width='min(1180px,96vw)';el.style.left='max(8px,calc(50vw - 590px))'}}
 el.innerHTML='<div class="bar"><span class="wic"><span class="em">'+esc(s.icon||'🧩')+'</span></span><span class="wt">'+esc(s.name)+'</span><span class="sp"></span>'
-+'<span class="cap"><button class="wbtn" data-w="min" title="Minimize (keeps running)" aria-label="Minimize">—</button>'
-+'<button class="wbtn" data-w="max" title="Maximize" aria-label="Maximize">▢</button>'
-+'<button class="wbtn close" data-w="close" title="Close" aria-label="Close">✕</button></span></div>'+frame
++'<span class="cap"><button class="wbtn" data-w="min" title="Minimize" data-tip="Minimize" aria-label="Minimize">—</button>'
++'<button class="wbtn" data-w="max" title="Maximize" data-tip="Maximize" aria-label="Maximize">▢</button>'
++'<button class="wbtn close" data-w="close" title="Close" data-tip="Close" aria-label="Close">✕</button></span></div>'+frame
 +'<div class="winload"><div class="spin"></div><div>Loading '+esc(s.name)+'…</div></div>';
 $('windows').appendChild(el);
 el.querySelector('[data-w=min]').onclick=()=>minimizeInstance(s.id);
@@ -330,11 +337,11 @@ function toggleMax(id){let inst=instances.get(id);if(!inst||isPhone())return;let
 let btn=el.querySelector('[data-w=max]');
 if(el.classList.contains('max')){el.classList.remove('max');
 if(inst.prev){el.style.left=inst.prev.l;el.style.top=inst.prev.t;el.style.width=inst.prev.w;el.style.height=inst.prev.h}
-btn.textContent='▢';btn.title='Maximize';btn.setAttribute('aria-label','Maximize')}
+btn.textContent='▢';btn.title='Maximize';btn.dataset.tip='Maximize';btn.setAttribute('aria-label','Maximize')}
 else{inst.prev={l:el.style.left,t:el.style.top,w:el.style.width,h:el.style.height};
 el.classList.add('max');el.style.left='0px';el.style.top='0px';
 el.style.width='100%';el.style.height='100%';
-btn.textContent='❐';btn.title='Restore Down';btn.setAttribute('aria-label','Restore Down')}
+btn.textContent='❐';btn.title='Restore Down';btn.dataset.tip='Restore Down';btn.setAttribute('aria-label','Restore Down')}
 foreground=id;el.classList.remove('hidden');el.style.zIndex=++zTop;renderTaskbar()}
 function backgroundAll(){let ids=[...instances.keys()];foreground=null;
 ids.forEach(id=>{let inst=instances.get(id);
@@ -421,12 +428,12 @@ let j=await fetch('/api/semantic-search?q='+encodeURIComponent(q.trim())).then(r
 if(seq!==semSeq)return;semantic={};if(j&&j.ok)for(let x of j.results||[])semantic[x.id]=x.score;
 semFor=q.trim().toLowerCase();renderStart();renderPhoneResults()}catch(e){}},400)}
 /* ---------- desktop ---------- */
-/* Desktop icon grid (Andrew Dec 27 empty-space bug): one saved free-form
-   position (SatTrack dragged away) left its default cell empty forever.
-   Now icons live on grid cells: saved positions snap to their nearest
-   cell and claim it; every other icon fills the first free cells in
-   column-major order, so the main block never has holes. Dragging snaps
-   to the nearest cell; dropping on an occupied cell swaps the two. */
+/* Desktop icons: snap-to-grid BY DEFAULT, alphabetical only (Andrew
+   Dec 27, 2026 — Satellite Tracker sat slightly off-grid from a saved
+   free-form position). Icons always occupy grid cells in alphabetical
+   column-major order like Win7 auto-arrange: no holes, no offsets,
+   ever. Saved free positions are ignored/migrated away. Dragging shows
+   a snap-cell preview; on release the layout re-alphabetizes. */
 const CELL_W=92,CELL_H=108,GRID_X=10,GRID_Y=10;
 let desktopCells=new Map();
 function gridRows(){return Math.max(1,Math.floor((innerHeight-56)/CELL_H))}
@@ -434,18 +441,14 @@ function cellPos(c,r){return{x:GRID_X+c*CELL_W,y:GRID_Y+r*CELL_H}}
 function snapCell(x,y){let rows=gridRows();
 let c=Math.max(0,Math.min(Math.round((x-GRID_X)/CELL_W),Math.max(0,Math.floor((innerWidth-GRID_X-88)/CELL_W))));
 let r=Math.max(0,Math.min(Math.round((y-GRID_Y)/CELL_H),rows-1));return{c,r}}
-function layoutDesktop(){let rows=gridRows(),taken=new Set(),cells=new Map();
-for(let s of services){let p=state.positions[s.id];if(!p)continue;
-let{c,r}=snapCell(p.x,p.y),k=c+','+r;
-if(taken.has(k))continue;taken.add(k);cells.set(s.id,{c,r,...cellPos(c,r)})}
-let idx=0;
-for(let s of services){if(cells.has(s.id))continue;
-while(taken.has(Math.floor(idx/rows)+','+(idx%rows)))idx++;
-let c=Math.floor(idx/rows),r=idx%rows;taken.add(c+','+r);
-cells.set(s.id,{c,r,...cellPos(c,r)});idx++}
+function layoutDesktop(){let rows=gridRows(),cells=new Map();
+let sorted=services.slice().sort((a,b)=>a.name.localeCompare(b.name));
+sorted.forEach((s,i)=>{let c=Math.floor(i/rows),r=i%rows;
+cells.set(s.id,{c,r,...cellPos(c,r)})});
 desktopCells=cells;return cells}
 function renderDesktop(){let d=$('desktop');d.innerHTML='';let cells=layoutDesktop();
-services.forEach((s,i)=>{let p=cells.get(s.id);
+let ghost=document.createElement('div');ghost.id='snapghost';d.appendChild(ghost);
+services.slice().sort((a,b)=>a.name.localeCompare(b.name)).forEach((s,i)=>{let p=cells.get(s.id);
 let b=document.createElement('button');b.className='dicon'+(s.online?'':' off');
 b.style.left=p.x+'px';b.style.top=p.y+'px';b.dataset.id=s.id;
 b.title=s.name+' — '+(s.state==='busy'?'Busy':s.online?'Online':'Offline')+' (double-click to open, right-click to pin)';
@@ -459,15 +462,14 @@ el.addEventListener('pointerdown',e=>{if(e.button!==0)return;sx=e.clientX;sy=e.c
 ox=el.offsetLeft;oy=el.offsetTop;moved=false;el.setPointerCapture(e.pointerId)});
 el.addEventListener('pointermove',e=>{if(sx===undefined)return;
 let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;
-if(moved){el.style.left=Math.max(0,ox+dx)+'px';el.style.top=Math.max(0,oy+dy)+'px';el.style.zIndex=50}});
-el.addEventListener('pointerup',()=>{if(moved){
-let{c,r}=snapCell(el.offsetLeft,el.offsetTop);
-let origin=desktopCells.get(s.id);
-let occupant=[...desktopCells.entries()].find(([id,cell])=>id!==s.id&&cell.c===c&&cell.r===r);
-state.positions[s.id]=cellPos(c,r);
-if(occupant&&origin)state.positions[occupant[0]]=cellPos(origin.c,origin.r);/* swap, no gap */
-renderDesktop();api('positions',{positions:state.positions})}sx=undefined});
-el.addEventListener('pointercancel',()=>{sx=undefined;renderDesktop()})}
+if(moved){el.style.left=Math.max(0,ox+dx)+'px';el.style.top=Math.max(0,oy+dy)+'px';el.style.zIndex=50;
+let{c,r}=snapCell(el.offsetLeft,el.offsetTop),g=$('snapghost');
+if(g){let p=cellPos(c,r);g.style.left=p.x+'px';g.style.top=p.y+'px';g.style.display='block'}}});
+function drop(){if(sx===undefined)return;sx=undefined;
+let g=$('snapghost');if(g)g.style.display='none';
+if(moved)renderDesktop()/* release: re-alphabetize into grid cells */}
+el.addEventListener('pointerup',drop);
+el.addEventListener('pointercancel',drop)}
 function renderTaskbar(){let ids=[...state.pins,...[...instances.keys()].filter(id=>!state.pins.includes(id))];
 $('pins').innerHTML=ids.map(id=>{let s=byId(id);if(!s)return'';
 return`<button class="tbtn ${instances.has(id)?'opened':''} ${foreground===id?'active':''}" data-id="${id}" title="${esc(s.name)}"><span class="em">${esc(s.icon||'🧩')}</span><span class="run"></span></button>`}).join('');
@@ -606,9 +608,9 @@ el.style.height=Math.max(240,Math.min(g.h,innerHeight-40))+'px'}
 else{el.style.left=(170+n*36)+'px';el.style.top=(60+n*30)+'px';
 el.style.width='min(760px,94vw)';el.style.height='min(560px,86vh)'}
 el.innerHTML='<div class="bar"><span class="wic"><span class="em">📊</span></span><span class="wt">Windows Task Manager</span><span class="sp"></span>'
-+'<span class="cap"><button class="wbtn" data-w="min" title="Minimize (keeps running)" aria-label="Minimize">—</button>'
-+'<button class="wbtn" data-w="max" title="Maximize" aria-label="Maximize">▢</button>'
-+'<button class="wbtn close" data-w="close" title="Close" aria-label="Close">✕</button></span></div>'
++'<span class="cap"><button class="wbtn" data-w="min" title="Minimize" data-tip="Minimize" aria-label="Minimize">—</button>'
++'<button class="wbtn" data-w="max" title="Maximize" data-tip="Maximize" aria-label="Maximize">▢</button>'
++'<button class="wbtn close" data-w="close" title="Close" data-tip="Close" aria-label="Close">✕</button></span></div>'
 +'<div class="tm"><div class="tabs">'
 +'<button class="tab" data-t="apps">Applications</button>'
 +'<button class="tab" data-t="procs">Processes</button>'
