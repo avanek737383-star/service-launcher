@@ -270,7 +270,8 @@ const byId=id=>services.find(s=>s.id===id)||(id==='__taskmgr'?{id:'__taskmgr',na
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(action,data){try{let r=await fetch('/api/aero-state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
 if(r.ok){state=await r.json();renderAll()}}catch(e){}}
-const instances=new Map();let zTop=20,foreground=null;
+const instances=new Map();let zTop=20,foreground=null;let mru=[];
+function touchMRU(id){mru=[id,...mru.filter(x=>x!==id)]}
 const NO_EMBED=new Set(['printer']);
 function isPhone(){return document.body.classList.contains('force-phone')||innerWidth<=760}
 function launch(s){if(!s)return;api('launch',{id:s.id});closeStart();closeSheet();
@@ -300,13 +301,13 @@ el.querySelector('[data-w=min]').onclick=()=>minimizeInstance(s.id);
 el.querySelector('[data-w=max]').onclick=()=>toggleMax(s.id);
 el.querySelector('[data-w=close]').onclick=()=>closeInstance(s.id);
 el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='BUTTON')toggleMax(s.id)});
-el.addEventListener('pointerdown',()=>{foreground=s.id;el.style.zIndex=++zTop;renderTaskbar()},true);
+el.addEventListener('pointerdown',()=>{foreground=s.id;touchMRU(s.id);el.style.zIndex=++zTop;renderTaskbar()},true);
 dragWindow(el,s.id);addResizeHandles(el,s.id);let ld=el.querySelector('.winload'),fr=el.querySelector('iframe');
 let slow=setTimeout(()=>{if(ld&&ld.isConnected)ld.lastElementChild.textContent='Still loading '+s.name+'…'},15000);
-fr.addEventListener('load',()=>{clearTimeout(slow);if(ld)ld.remove()})}
+fr.addEventListener('load',()=>{clearTimeout(slow);if(ld)ld.remove();forwardCmdW(fr)})}
 inst={el,s,since:new Date()};instances.set(s.id,inst)}
 let wasHidden=inst.el.classList.contains('hidden');
-foreground=s.id;inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
+foreground=s.id;touchMRU(s.id);inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
 if(isPhone()){if(wasHidden)inst.el.classList.add('launching');
 requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('launching')))}
 else if(wasHidden){inst.el.classList.add('restoring');
@@ -314,7 +315,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('re
 renderTaskbar()}
 function closeInstance(id){let inst=instances.get(id);if(!inst)return;
 if(id==='__taskmgr'){clearInterval(tmTimer);tmTimer=null}
-instances.delete(id);if(foreground===id)foreground=null;renderTaskbar();
+instances.delete(id);mru=mru.filter(x=>x!==id);if(foreground===id)foreground=mru.find(x=>instances.has(x))||null;renderTaskbar();
 if(isPhone()&&!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
 setTimeout(()=>inst.el.remove(),270)}else inst.el.remove()}
 function minimizeInstance(id){let inst=instances.get(id);if(!inst)return;
@@ -368,6 +369,7 @@ cur={x,y,w,h:hgt};if(!raf)raf=requestAnimationFrame(apply)}
 function up(){h.removeEventListener('pointermove',move);
 h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
 if(raf){cancelAnimationFrame(raf);apply()}
+void el.offsetWidth;/* commit under transition:none before class drop */
 document.body.classList.remove('dragging','resizing');el.classList.remove('resizing');
 saveGeometry(el,id)}
 h.addEventListener('pointermove',move);
@@ -383,7 +385,13 @@ dx=Math.max(-ox,e.clientX-sx);dy=Math.max(-oy,e.clientY-sy);
 if(!raf)raf=requestAnimationFrame(apply)});
 function endDrag(){if(sx===undefined)return;sx=undefined;
 if(raf){cancelAnimationFrame(raf);raf=0}
+/* Commit exactly where dropped (Andrew Dec 27 shake bug): left/top are
+   transitioned for maximize animation, so removing .dragging in the same
+   style recalc as the commit made the window animate from its old spot
+   while the transform vanished instantly — a shake opposite the drag,
+   then a snap. Force a reflow while transition:none still applies. */
 el.style.left=(ox+dx)+'px';el.style.top=(oy+dy)+'px';el.style.transform='';
+void el.offsetWidth;
 el.classList.remove('dragging');document.body.classList.remove('dragging');
 if(dx||dy)saveGeometry(el,id)}
 bar.addEventListener('pointerup',endDrag);
@@ -413,10 +421,31 @@ let j=await fetch('/api/semantic-search?q='+encodeURIComponent(q.trim())).then(r
 if(seq!==semSeq)return;semantic={};if(j&&j.ok)for(let x of j.results||[])semantic[x.id]=x.score;
 semFor=q.trim().toLowerCase();renderStart();renderPhoneResults()}catch(e){}},400)}
 /* ---------- desktop ---------- */
-function defaultPos(i){let colH=Math.max(1,Math.floor((innerHeight-56)/108));
-return{x:10+Math.floor(i/colH)*92,y:10+(i%colH)*108}}
-function renderDesktop(){let d=$('desktop');d.innerHTML='';
-services.forEach((s,i)=>{let p=state.positions[s.id]||defaultPos(i);
+/* Desktop icon grid (Andrew Dec 27 empty-space bug): one saved free-form
+   position (SatTrack dragged away) left its default cell empty forever.
+   Now icons live on grid cells: saved positions snap to their nearest
+   cell and claim it; every other icon fills the first free cells in
+   column-major order, so the main block never has holes. Dragging snaps
+   to the nearest cell; dropping on an occupied cell swaps the two. */
+const CELL_W=92,CELL_H=108,GRID_X=10,GRID_Y=10;
+let desktopCells=new Map();
+function gridRows(){return Math.max(1,Math.floor((innerHeight-56)/CELL_H))}
+function cellPos(c,r){return{x:GRID_X+c*CELL_W,y:GRID_Y+r*CELL_H}}
+function snapCell(x,y){let rows=gridRows();
+let c=Math.max(0,Math.min(Math.round((x-GRID_X)/CELL_W),Math.max(0,Math.floor((innerWidth-GRID_X-88)/CELL_W))));
+let r=Math.max(0,Math.min(Math.round((y-GRID_Y)/CELL_H),rows-1));return{c,r}}
+function layoutDesktop(){let rows=gridRows(),taken=new Set(),cells=new Map();
+for(let s of services){let p=state.positions[s.id];if(!p)continue;
+let{c,r}=snapCell(p.x,p.y),k=c+','+r;
+if(taken.has(k))continue;taken.add(k);cells.set(s.id,{c,r,...cellPos(c,r)})}
+let idx=0;
+for(let s of services){if(cells.has(s.id))continue;
+while(taken.has(Math.floor(idx/rows)+','+(idx%rows)))idx++;
+let c=Math.floor(idx/rows),r=idx%rows;taken.add(c+','+r);
+cells.set(s.id,{c,r,...cellPos(c,r)});idx++}
+desktopCells=cells;return cells}
+function renderDesktop(){let d=$('desktop');d.innerHTML='';let cells=layoutDesktop();
+services.forEach((s,i)=>{let p=cells.get(s.id);
 let b=document.createElement('button');b.className='dicon'+(s.online?'':' off');
 b.style.left=p.x+'px';b.style.top=p.y+'px';b.dataset.id=s.id;
 b.title=s.name+' — '+(s.state==='busy'?'Busy':s.online?'Online':'Offline')+' (double-click to open, right-click to pin)';
@@ -430,9 +459,15 @@ el.addEventListener('pointerdown',e=>{if(e.button!==0)return;sx=e.clientX;sy=e.c
 ox=el.offsetLeft;oy=el.offsetTop;moved=false;el.setPointerCapture(e.pointerId)});
 el.addEventListener('pointermove',e=>{if(sx===undefined)return;
 let dx=e.clientX-sx,dy=e.clientY-sy;if(Math.abs(dx)+Math.abs(dy)>6)moved=true;
-if(moved){el.style.left=Math.max(0,ox+dx)+'px';el.style.top=Math.max(0,oy+dy)+'px'}});
-el.addEventListener('pointerup',()=>{if(moved){state.positions[s.id]={x:el.offsetLeft,y:el.offsetTop};
-api('positions',{positions:state.positions})}sx=undefined})}
+if(moved){el.style.left=Math.max(0,ox+dx)+'px';el.style.top=Math.max(0,oy+dy)+'px';el.style.zIndex=50}});
+el.addEventListener('pointerup',()=>{if(moved){
+let{c,r}=snapCell(el.offsetLeft,el.offsetTop);
+let origin=desktopCells.get(s.id);
+let occupant=[...desktopCells.entries()].find(([id,cell])=>id!==s.id&&cell.c===c&&cell.r===r);
+state.positions[s.id]=cellPos(c,r);
+if(occupant&&origin)state.positions[occupant[0]]=cellPos(origin.c,origin.r);/* swap, no gap */
+renderDesktop();api('positions',{positions:state.positions})}sx=undefined});
+el.addEventListener('pointercancel',()=>{sx=undefined;renderDesktop()})}
 function renderTaskbar(){let ids=[...state.pins,...[...instances.keys()].filter(id=>!state.pins.includes(id))];
 $('pins').innerHTML=ids.map(id=>{let s=byId(id);if(!s)return'';
 return`<button class="tbtn ${instances.has(id)?'opened':''} ${foreground===id?'active':''}" data-id="${id}" title="${esc(s.name)}"><span class="em">${esc(s.icon||'🧩')}</span><span class="run"></span></button>`}).join('');
@@ -479,6 +514,19 @@ document.addEventListener('focus',iframeFocus,true);
 addEventListener('blur',()=>setTimeout(()=>{let a=document.activeElement;
 if(a&&a.tagName==='IFRAME'){closeStart();$('ctx').style.display='none'}},0));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeStart();closeSheet();$('ctx').style.display='none'}});
+/* Cmd/Ctrl+W closes apps like a real desktop (Andrew Dec 27): foreground
+   app first, then most-recently-used order, one per press; with nothing
+   open the keystroke is left alone so the browser closes the tab.
+   Honest limit: when focus is inside a cross-origin app iframe (every
+   service is its own port/origin) the keystroke goes to that app page,
+   not this shell, so Cmd+W there can still close the browser tab.
+   Same-origin frames get the handler forwarded on load (below). */
+function closeTopApp(){let id=(foreground&&instances.has(foreground))?foreground:mru.find(x=>instances.has(x));
+if(!id)return false;closeInstance(id);return true}
+function cmdW(e){if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='w'){
+if(instances.size&&closeTopApp()){e.preventDefault();e.stopPropagation()}}}
+document.addEventListener('keydown',cmdW,true);
+function forwardCmdW(fr){try{let d=fr.contentDocument;if(d)d.addEventListener('keydown',cmdW,true)}catch(_){/* cross-origin: cannot forward */}}
 $('showdesk').onclick=()=>backgroundAll();
 $('r-all').onclick=()=>{query='';$('q').value='';startView='all';renderStart()};
 $('allprog').onclick=()=>{startView=startView==='all'?'pinned':'all';renderStart()};
@@ -572,11 +620,11 @@ el.querySelector('[data-w=min]').onclick=()=>minimizeInstance(TASKMGR.id);
 el.querySelector('[data-w=max]').onclick=()=>toggleMax(TASKMGR.id);
 el.querySelector('[data-w=close]').onclick=()=>closeInstance(TASKMGR.id);
 el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='BUTTON')toggleMax(TASKMGR.id)});
-el.addEventListener('pointerdown',()=>{foreground=TASKMGR.id;el.style.zIndex=++zTop;renderTaskbar()},true);
+el.addEventListener('pointerdown',()=>{foreground=TASKMGR.id;touchMRU(TASKMGR.id);el.style.zIndex=++zTop;renderTaskbar()},true);
 dragWindow(el,TASKMGR.id);addResizeHandles(el,TASKMGR.id);
 el.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tmTab=b.dataset.t;tmRender()});
 instances.set(TASKMGR.id,{el,s:TASKMGR,since:new Date()});
-foreground=TASKMGR.id;el.style.zIndex=++zTop;renderTaskbar();
+foreground=TASKMGR.id;touchMRU(TASKMGR.id);el.style.zIndex=++zTop;renderTaskbar();
 tmPoll();clearInterval(tmTimer);tmTimer=setInterval(tmPoll,1500)}
 async function tmPoll(){let inst=instances.get(TASKMGR.id);
 if(!inst){clearInterval(tmTimer);tmTimer=null;return}

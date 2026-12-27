@@ -319,7 +319,7 @@
       "icon": "\ud83e\udee7",
       "id": "level",
       "keywords": "bubble level flat straight plumb angle tilt",
-      "name": "LEVEL",
+      "name": "Level",
       "origin": "NUC",
       "port": 8504,
       "start": "On the NUC: sudo rc-service level restart",

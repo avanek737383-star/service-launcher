@@ -64,3 +64,20 @@ CSS resize grip was tiny and the iframe stole it), with per-app
 size/position remembered server-side. The Router window could be
 side-scrolled because the TP-Link page is wider than the window; the
 shell now clips horizontal overflow and Router opens wide enough to fit.
+
+## Round 7 (Dec 27, 2026, late morning)
+- Drag-release shake fixed: window geometry now commits under
+  `transition:none` with a forced reflow before the dragging class drops,
+  so left/top maximize-transition can't animate the window back toward
+  its old spot (seen on Subscription Tracker and Level, incl. diagonal).
+- Desktop icons on a real grid: snap to nearest cell, drop-on-occupied
+  swaps, unsaved icons fill first free cells — no more empty slot where
+  a dragged icon used to live.
+- Cmd/Ctrl+W closes the foreground app, then most-recently-used order;
+  nothing open = browser tab closes as usual. (Cross-origin app frames
+  keep their own keystrokes — honest limit.)
+- App-not-webpage pass begins: Subscription Tracker and Level lose
+  their in-app titles/subtitles and fill the window; Level renamed
+  from all-caps "LEVEL" and its readout rows are fixed-height so the
+  bubble never jumps when status text changes. Audit of remaining
+  services' headers prepared for Andrew to prioritize.
