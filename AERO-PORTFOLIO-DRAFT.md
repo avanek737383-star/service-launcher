@@ -26,7 +26,7 @@ Story beats:
   only online when their Mac launchers run.
 - Credit: Andrew's vision + design calls (Aero, phone-in-phone, real
   recents, Jukebox+Koi test); Muse implementation/verification.
-- Version: Service Launcher v1.1.6; commit hash stamped at publish.
+- Version: Service Launcher v1.1.7; commit hash stamped at publish.
 
 - Fidelity iterations (Andrew live-testing against real Windows 7,
   Dec 27): supplied Harmony wallpaper as desktop+phone background
@@ -50,3 +50,6 @@ Story beats:
   made transform/rAF-based with an iframe shield after a loading
   Router page made drags stick — loading apps now show a truthful
   in-window spinner instead of looking frozen.
+- Start menu restructured to true Win7: Pinned/Most-used with
+  breathing room, All Services > at the bottom of the left pane,
+  < Back to return, search from either view.
