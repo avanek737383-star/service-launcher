@@ -26,7 +26,7 @@ Story beats:
   only online when their Mac launchers run.
 - Credit: Andrew's vision + design calls (Aero, phone-in-phone, real
   recents, Jukebox+Koi test); Muse implementation/verification.
-- Version: Service Launcher v1.1.5; commit hash stamped at publish.
+- Version: Service Launcher v1.1.6; commit hash stamped at publish.
 
 - Fidelity iterations (Andrew live-testing against real Windows 7,
   Dec 27): supplied Harmony wallpaper as desktop+phone background
@@ -45,3 +45,8 @@ Story beats:
 - Dock shortcut on the Mac (squircle icon) replaced MyApps, ending
   the Accessibility remove/re-add cycle on every rebuild — the web
   shell can change fifty times, the Dock .command never does.
+- Orb + drag (Dec 27): Start orb redrawn as glossy glass sphere
+  with four-color wavy flag and hover glow bloom; window dragging
+  made transform/rAF-based with an iframe shield after a loading
+  Router page made drags stick — loading apps now show a truthful
+  in-window spinner instead of looking frozen.

@@ -26,11 +26,15 @@ background:linear-gradient(180deg,rgba(190,228,252,.38) 0%,rgba(110,180,232,.30)
 backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);
 border-top:1px solid rgba(255,255,255,.9);box-shadow:0 -1px 0 rgba(10,50,100,.45),0 -8px 28px rgba(4,32,72,.45),inset 0 1px 0 rgba(255,255,255,.75)}
 #pins{display:flex;gap:3px;align-items:stretch}
-#orb{position:absolute;left:6px;bottom:0;width:40px;height:40px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.9);z-index:62;
-background:radial-gradient(circle at 34% 26%,#f2fbff 0%,#a8dcf8 30%,#3d94d8 62%,#175a96 100%);
-box-shadow:0 3px 16px rgba(6,44,96,.65),inset 0 2px 7px rgba(255,255,255,.95),inset 0 -10px 16px rgba(8,64,132,.6)}
-#orb:hover{filter:brightness(1.16);box-shadow:0 0 22px 5px rgba(150,220,255,.85),0 3px 16px rgba(6,44,96,.65),inset 0 2px 7px rgba(255,255,255,.95),inset 0 -10px 16px rgba(8,64,132,.6)}
-#orb svg{width:25px;height:25px;filter:drop-shadow(0 1px 2px rgba(0,40,90,.65));display:block;margin:auto}
+#orb{position:absolute;left:6px;bottom:0;width:40px;height:40px;padding:0;border-radius:50%;border:0;background:none;z-index:62;
+transition:filter .18s ease,transform .12s ease}
+#orb svg{width:40px;height:40px;display:block;overflow:visible;
+filter:drop-shadow(0 2px 5px rgba(6,44,96,.65))}
+#orb:hover{filter:brightness(1.14) saturate(1.15)}
+#orb:hover svg{filter:drop-shadow(0 0 13px rgba(150,220,255,.95)) drop-shadow(0 0 26px rgba(110,195,255,.7)) drop-shadow(0 2px 5px rgba(6,44,96,.65))}
+#orb:active,#orb.open{filter:brightness(1.22) saturate(1.25);transform:scale(.96)}
+#orb:active svg,#orb.open svg{filter:drop-shadow(0 0 17px rgba(170,230,255,1)) drop-shadow(0 0 34px rgba(90,180,255,.85)) drop-shadow(0 2px 5px rgba(6,44,96,.65))}
+#orb:focus-visible{outline:2px solid rgba(255,255,255,.95);outline-offset:1px}
 .tbtn{position:relative;width:62px;height:40px;border-radius:3px;border:1px solid transparent;color:#fff;font-size:28px;display:grid;place-items:center;padding:0;
 background:transparent;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,30,70,.45))}
 .tbtn:hover{border-color:rgba(255,255,255,.55);background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(190,228,255,.18) 48%,rgba(120,185,240,.22));box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}
@@ -101,7 +105,13 @@ box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -8px 10px rgba(255,255,25
 background:linear-gradient(180deg,#f3b49a,#e8835f 42%,#d8542e 55%,#c7431f)}
 .wbtn.close:hover{background:linear-gradient(180deg,#ffc4ab,#f5986f 42%,#ee6a3d 55%,#dd5227);box-shadow:0 0 14px rgba(255,140,90,.95),inset 0 1px 0 rgba(255,255,255,.8)}
 .win{transition:left .26s cubic-bezier(.22,.9,.3,1),top .26s cubic-bezier(.22,.9,.3,1),width .26s cubic-bezier(.22,.9,.3,1),height .26s cubic-bezier(.22,.9,.3,1),transform .24s cubic-bezier(.3,.7,.3,1),opacity .22s ease;transform-origin:50% 100%}
-.win.dragging{transition:none}
+.win.dragging{transition:none;will-change:transform}
+body.dragging iframe{pointer-events:none!important}
+#dragshield{position:fixed;inset:0;z-index:999;display:none;cursor:grabbing}
+body.dragging #dragshield{display:block}
+.winload{position:absolute;left:8px;right:8px;top:34px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:linear-gradient(180deg,#fdfefe,#eaf4fc);color:#12334f;font-size:13px;border:1px solid rgba(20,60,105,.4)}
+.winload .spin{width:34px;height:34px;border-radius:50%;border:4px solid #b9d9f2;border-top-color:#2a7fd4;animation:winspin .8s linear infinite}
+@keyframes winspin{to{transform:rotate(360deg)}}
 .win.minimizing{transform:translateY(46vh) scale(.08);opacity:0;pointer-events:none}
 .win.restoring{transform:translateY(46vh) scale(.08);opacity:0}
 .win.hidden,.pinst.hidden{visibility:hidden;pointer-events:none}
@@ -180,7 +190,29 @@ background:linear-gradient(180deg,rgba(255,240,180,.75),rgba(215,160,40,.6))}
 </style></head><body>
 <div id="status"></div>
 <div id="desktop"></div><div id="windows"></div>
-<button id="orb" aria-label="Start" title="Start"><svg viewBox="0 0 40 40"><g fill="rgba(255,255,255,.92)"><path d="M6 9 L18 7.4 L18 18.6 L6 18.6 Z"/><path d="M20.4 7.1 L34 5.2 L34 18.6 L20.4 18.6 Z"/><path d="M6 21 L18 21 L18 32.2 L6 30.6 Z"/><path d="M20.4 21 L34 21 L34 34.4 L20.4 32.5 Z"/></g></svg></button>
+<button id="orb" aria-label="Start" title="Start"><svg viewBox="0 0 48 48" aria-hidden="true"><defs>
+<radialGradient id="orbsphere" cx="36%" cy="28%" r="78%">
+<stop offset="0%" stop-color="#eaf8ff"/><stop offset="34%" stop-color="#9fd4f5"/>
+<stop offset="66%" stop-color="#3d94d8"/><stop offset="92%" stop-color="#14548f"/>
+<stop offset="100%" stop-color="#0d3f6e"/></radialGradient>
+<linearGradient id="paneR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb59a"/><stop offset=".55" stop-color="#f65314"/><stop offset="1" stop-color="#c93a08"/></linearGradient>
+<linearGradient id="paneG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6f79a"/><stop offset=".55" stop-color="#7cbb00"/><stop offset="1" stop-color="#5c8f00"/></linearGradient>
+<linearGradient id="paneB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8e2ff"/><stop offset=".55" stop-color="#00a1f1"/><stop offset="1" stop-color="#0073b8"/></linearGradient>
+<linearGradient id="paneY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".55" stop-color="#ffbb00"/><stop offset="1" stop-color="#e09a00"/></linearGradient>
+<clipPath id="orbclip"><circle cx="24" cy="24" r="21.5"/></clipPath>
+<filter id="orbblur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<circle cx="24" cy="24" r="21.5" fill="url(#orbsphere)"/>
+<g clip-path="url(#orbclip)">
+<path d="M12.5 16.2 Q17.8 13.4 23 14.9 L23 23.1 Q17.8 21.7 12.5 23.2 Z" fill="url(#paneR)"/>
+<path d="M25 15 Q30.2 16.2 35.5 13.9 L35.5 23.1 Q30.2 24.9 25 23.2 Z" fill="url(#paneG)"/>
+<path d="M12.5 25.1 Q17.8 23.7 23 25.1 L23 33.6 Q17.8 32.3 12.5 34.1 Z" fill="url(#paneB)"/>
+<path d="M25 25.2 Q30.2 26.8 35.5 25 L35.5 34.6 Q30.2 36 25 33.7 Z" fill="url(#paneY)"/>
+<ellipse cx="17.5" cy="10.5" rx="11" ry="5.2" fill="#fff" opacity=".8" filter="url(#orbblur)" transform="rotate(-18 17.5 10.5)"/>
+<ellipse cx="24" cy="43" rx="13" ry="4.5" fill="#bfe8ff" opacity=".45" filter="url(#orbblur)"/>
+</g>
+<circle cx="24" cy="24" r="21.5" fill="none" stroke="rgba(230,248,255,.95)" stroke-width="1.4"/>
+<circle cx="24" cy="24" r="22.6" fill="none" stroke="rgba(10,50,100,.55)" stroke-width="1"/>
+</svg></button>
 <div id="taskbar"><span id="pins" style="display:flex;gap:6px"></span>
 <div id="tray"><div id="clock"></div><div class="d" id="date"></div></div><button id="showdesk" title="Show desktop (minimize all — apps keep running)" aria-label="Show desktop"></button></div>
 <div id="start"><div id="usertile" title="Andrew"><span class="em">🧑‍💻</span></div><div class="cols">
@@ -192,7 +224,7 @@ background:linear-gradient(180deg,rgba(255,240,180,.75),rgba(215,160,40,.6))}
 <button id="r-open">Open now</button><button id="r-refresh">Refresh status</button>
 </div></div>
 <div id="searchbar"><input id="q" placeholder="Search programs and files" autocomplete="off"></div></div>
-<div id="ctx"></div>
+<div id="ctx"></div><div id="dragshield"></div>
 
 <div id="phone">
 <button class="psearch" id="psearchbtn"><span class="em">🔍</span>&nbsp; Search services</button>
@@ -229,14 +261,17 @@ el.style.left=(120+n*36)+'px';el.style.top=(46+n*30)+'px';
 el.innerHTML='<div class="bar"><span class="wic"><span class="em">'+esc(s.icon||'🧩')+'</span></span><span class="wt">'+esc(s.name)+'</span><span class="sp"></span>'
 +'<span class="cap"><button class="wbtn" data-w="min" title="Minimize (keeps running)" aria-label="Minimize">—</button>'
 +'<button class="wbtn" data-w="max" title="Maximize" aria-label="Maximize">▢</button>'
-+'<button class="wbtn close" data-w="close" title="Close" aria-label="Close">✕</button></span></div>'+frame;
++'<button class="wbtn close" data-w="close" title="Close" aria-label="Close">✕</button></span></div>'+frame
++'<div class="winload"><div class="spin"></div><div>Loading '+esc(s.name)+'…</div></div>';
 $('windows').appendChild(el);
 el.querySelector('[data-w=min]').onclick=()=>minimizeInstance(s.id);
 el.querySelector('[data-w=max]').onclick=()=>toggleMax(s.id);
 el.querySelector('[data-w=close]').onclick=()=>closeInstance(s.id);
 el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='BUTTON')toggleMax(s.id)});
 el.addEventListener('pointerdown',()=>{foreground=s.id;el.style.zIndex=++zTop;renderTaskbar()},true);
-dragWindow(el)}
+dragWindow(el);let ld=el.querySelector('.winload'),fr=el.querySelector('iframe');
+let slow=setTimeout(()=>{if(ld&&ld.isConnected)ld.lastElementChild.textContent='Still loading '+s.name+'…'},15000);
+fr.addEventListener('load',()=>{clearTimeout(slow);if(ld)ld.remove()})}
 inst={el,s,since:new Date()};instances.set(s.id,inst)}
 let wasHidden=inst.el.classList.contains('hidden');
 foreground=s.id;inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
@@ -276,13 +311,21 @@ else if(inst.el.classList.contains('hidden'))inst.el.classList.add('hidden');
 else{inst.el.classList.add('minimizing');
 setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}});
 renderTaskbar()}
-function dragWindow(el){let bar=el.querySelector('.bar'),sx,sy,ox,oy;
+function dragWindow(el){let bar=el.querySelector('.bar'),sx,sy,ox,oy,dx=0,dy=0,raf=0;
+function apply(){raf=0;el.style.transform='translate('+dx+'px,'+dy+'px)'}
 bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||el.classList.contains('max'))return;
-sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;el.style.zIndex=++zTop;el.classList.add('dragging');
-bar.setPointerCapture(e.pointerId)});
+sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;dx=0;dy=0;
+el.style.zIndex=++zTop;el.classList.add('dragging');document.body.classList.add('dragging');
+try{bar.setPointerCapture(e.pointerId)}catch(_){}});
 bar.addEventListener('pointermove',e=>{if(sx===undefined)return;
-el.style.left=Math.max(0,ox+e.clientX-sx)+'px';el.style.top=Math.max(0,oy+e.clientY-sy)+'px'});
-bar.addEventListener('pointerup',()=>{sx=undefined;el.classList.remove('dragging')})}
+dx=Math.max(-ox,e.clientX-sx);dy=Math.max(-oy,e.clientY-sy);
+if(!raf)raf=requestAnimationFrame(apply)});
+function endDrag(){if(sx===undefined)return;sx=undefined;
+if(raf){cancelAnimationFrame(raf);raf=0}
+el.style.left=(ox+dx)+'px';el.style.top=(oy+dy)+'px';el.style.transform='';
+el.classList.remove('dragging');document.body.classList.remove('dragging')}
+bar.addEventListener('pointerup',endDrag);
+bar.addEventListener('pointercancel',endDrag)}
 function stateDot(s){return s.state==='busy'?'busy':(s.online?'on':'off')}
 /* fuzzy search: same scorer family as classic launcher v1.0.60 */
 function words(t){return String(t||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)}
@@ -349,8 +392,9 @@ el.innerHTML='<h4>Pinned</h4>'+pinned.map(s=>srow({s})).join('')
 el.querySelectorAll('.srow').forEach(b=>{let s=byId(b.dataset.id);
 b.onclick=()=>{if(foreground===s.id&&instances.has(s.id)&&!isPhone())minimizeInstance(s.id);else launch(s)};b.oncontextmenu=e=>{e.preventDefault();showCtx(e.clientX,e.clientY,s)}});
 }
-function closeStart(){$('start').classList.remove('open')}
+function closeStart(){$('start').classList.remove('open');$('orb').classList.remove('open')}
 $('orb').onclick=e=>{e.stopPropagation();let st=$('start');st.classList.toggle('open');
+$('orb').classList.toggle('open',st.classList.contains('open'));
 if(st.classList.contains('open')){renderStart();setTimeout(()=>$('q').focus(),30)}};
 $('q').addEventListener('input',e=>{query=e.target.value;scheduleSemantic(query);renderStart()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){let r=results(query);if(r.length)launch(r[0].s)}
