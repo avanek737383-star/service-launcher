@@ -108,3 +108,7 @@ shell now clips horizontal overflow and Router opens wide enough to fit.
   Applications tab End Task for Aero apps stays.
 - Task Manager bottom status tile (Processes / CPU Usage / Physical
   Memory) centered.
+
+Dec 27, 2026 — ClearCast v1.1.0 (5788f2f): cured the "broken window" resize bug (Leaflet map never re-synced to its container; now ResizeObserver + invalidateSize on every resize/maximize/rotation), removed the in-app service-name header since the shell window title names it, and replaced the centered 680px phone column with an edge-to-edge grid — two-column dashboard on desktop with the radar stretching to fill, multi-column outlook on wide screens, single column preserved on phone. Radar data and controls unchanged.
+
+Dec 27, 2026 — Password Studio v1.1.0 (commit 2435f0f): auto light/dark theme, in-app title removed, Single/Batch/OpenPuff panels side by side in one full-window desktop view (Single only on narrow screens), toggleable special-character pills and symbol-set pills, and generation only from each panel's New button. Andrew reported the dark-only narrow-column layout; Muse rebuilt and verified it.
