@@ -26,4 +26,22 @@ Story beats:
   only online when their Mac launchers run.
 - Credit: Andrew's vision + design calls (Aero, phone-in-phone, real
   recents, Jukebox+Koi test); Muse implementation/verification.
-- Version: Service Launcher v1.1.2; commit hash stamped at publish.
+- Version: Service Launcher v1.1.5; commit hash stamped at publish.
+
+- Fidelity iterations (Andrew live-testing against real Windows 7,
+  Dec 27): supplied Harmony wallpaper as desktop+phone background
+  (personal tailnet asset; portfolio shots need CSS scene/blur),
+  taskbar corrected from Vista to Win7 (40px bar, orb and buttons
+  same height flush, flat inactive pins vs bright-glass open/active
+  buttons per reference closeup), tray clock/icon/Start proportions,
+  fake phone status bar removed (iOS already has one; search at top),
+  Awake moved to upper-right, mobile open/close app animations,
+  emoji icons center-center aligned.
+- Task Manager: right-click the taskbar for a Win7-style Task
+  Manager showing real NUC stats — Applications lists live Aero
+  instances (Switch To / End Task), Processes shows top NUC
+  processes read-only, Performance draws the signature green CPU
+  history graph on black with memory/per-core/uptime/network.
+- Dock shortcut on the Mac (squircle icon) replaced MyApps, ending
+  the Accessibility remove/re-add cycle on every rebuild — the web
+  shell can change fifty times, the Dock .command never does.

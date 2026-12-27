@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v51' in sw and 'launcher-v50' not in sw
+assert 'launcher-v52' in sw and 'launcher-v51' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v51' in sw and 'launcher-v50' not in sw
+assert 'launcher-v52' in sw and 'launcher-v51' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v51' in sw and 'launcher-v50' not in sw
+assert 'launcher-v52' in sw and 'launcher-v51' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v51' in sw and 'launcher-v50' not in sw
+assert 'launcher-v52' in sw and 'launcher-v51' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v51' in sw and 'launcher-v50' not in sw
+assert 'launcher-v52' in sw and 'launcher-v51' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.4"
+assert open("VERSION").read().strip()=="1.1.5"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
@@ -514,3 +514,16 @@ assert 'height:40px' in _aero and '#orb{position:absolute;left:6px;bottom:0;widt
 assert 'width:62px;height:40px' in _aero
 assert "services ·" not in _aero and 'r-count' not in _aero
 print("aero fidelity ok")
+
+
+# v1.1.5 Aero round 4 (Andrew Dec 27 2026): emoji center-center alignment,
+# Win7 Task Manager (right-click taskbar) with real NUC stats.
+assert ".em{display:inline-flex" in _aero and "translateY(-.07em)" in _aero
+assert _aero.count(chr(34)+"em"+chr(34)) >= 8
+assert "openTaskManager" in _aero and "/api/taskmgr" in _aero
+assert "Windows Task Manager" in _aero and "CPU Usage History" in _aero
+_tm = server.taskmgr()
+assert _tm["ok"] and _tm["mem_total"] > 0 and _tm["proc_count"] > 0
+assert 0 <= _tm["cpu"] <= 100 and len(_tm["cores"]) >= 1
+assert all("pid" in p and "name" in p for p in _tm["procs"])
+print("aero round4 taskmgr ok")

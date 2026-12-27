@@ -330,6 +330,73 @@ def aero_apply(action, data):
         st['pins']=[x for x in st['pins'] if x in reg][:12]
         aero_save(st); return st
 
+# Task Manager (v1.1.5, Andrew Dec 27 2026): real NUC stats for the
+# Win7-style Task Manager in /aero. Read-only /proc; CPU% computed
+# against the previous poll. Tailnet-only like the whole launcher.
+_tm_prev={'t':0,'cpu':None,'cores':[],'procs':{},'net':None}
+_tm_lock=threading.Lock()
+def _tm_cpu_times():
+    total=None; cores=[]
+    for line in Path('/proc/stat').read_text().splitlines():
+        parts=line.split()
+        if not parts or not parts[0].startswith('cpu'): continue
+        vals=[int(x) for x in parts[1:11]]
+        idle=vals[3]+vals[4]; tot=sum(vals)
+        if parts[0]=='cpu': total=(tot,idle)
+        else: cores.append((tot,idle))
+    return total,cores
+def _tm_pct(prev,cur):
+    if not prev or not cur: return 0.0
+    dt=cur[0]-prev[0]; di=cur[1]-prev[1]
+    return round(max(0.0,min(100.0,100.0*(1-di/dt))),1) if dt>0 else 0.0
+def taskmgr():
+    now=time.time()
+    with _tm_lock:
+        prev=dict(_tm_prev)
+        total,cores=_tm_cpu_times()
+        mem={}
+        for line in Path('/proc/meminfo').read_text().splitlines():
+            k,_,v=line.partition(':'); mem[k.strip()]=int(v.split()[0])*1024
+        uptime=float(Path('/proc/uptime').read_text().split()[0])
+        load=[float(x) for x in Path('/proc/loadavg').read_text().split()[:3]]
+        rx=tx=0
+        for line in Path('/proc/net/dev').read_text().splitlines()[2:]:
+            name,_,rest=line.partition(':'); name=name.strip()
+            if name=='lo': continue
+            f=rest.split(); rx+=int(f[0]); tx+=int(f[8])
+        hz=os.sysconf('SC_CLK_TCK'); elapsed=max(0.001,now-prev['t']) if prev['t'] else 0
+        procs=[]; seen={}
+        for d in Path('/proc').iterdir():
+            if not d.name.isdigit(): continue
+            try:
+                stat=(d/'stat').read_text()
+                lp=stat.rfind(')'); comm=stat[stat.find('(')+1:lp]
+                f=stat[lp+2:].split()
+                utime,stime,threads,rss=int(f[11]),int(f[12]),int(f[17]),int(f[21])
+                ticks=utime+stime; seen[int(d.name)]=ticks
+                cpu=0.0
+                if elapsed and int(d.name) in prev['procs']:
+                    cpu=round(100.0*((ticks-prev['procs'][int(d.name)])/hz)/elapsed,1)
+                procs.append({'pid':int(d.name),'name':comm,'cpu':cpu,
+                              'mem':rss*4096,'threads':threads,'state':f[0]})
+            except Exception: continue
+        procs.sort(key=lambda x:(-x['cpu'],-x['mem']))
+        net_rate={'rx':0,'tx':0}
+        if prev['net'] and elapsed:
+            net_rate={'rx':max(0,int((rx-prev['net'][0])/elapsed)),
+                      'tx':max(0,int((tx-prev['net'][1])/elapsed))}
+        _tm_prev.update({'t':now,'cpu':total,'cores':cores,'procs':seen,'net':(rx,tx)})
+        mem_total=mem.get('MemTotal',0); mem_avail=mem.get('MemAvailable',mem.get('MemFree',0))
+        return {'ok':True,'host':socket.gethostname(),'cpu':_tm_pct(prev['cpu'],total),
+                'cores':[_tm_pct(prev['cores'][i] if i<len(prev['cores']) else None,c)
+                         for i,c in enumerate(cores)],
+                'mem_total':mem_total,'mem_used':mem_total-mem_avail,'mem_avail':mem_avail,
+                'mem_cached':mem.get('Cached',0),'swap_total':mem.get('SwapTotal',0),
+                'swap_used':mem.get('SwapTotal',0)-mem.get('SwapFree',0),
+                'uptime':int(uptime),'load':load,
+                'proc_count':len(procs),'thread_count':sum(x['threads'] for x in procs),
+                'net':net_rate,'procs':procs[:30]}
+
 class H(SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(PUB),**k)
     def end_headers(self):
@@ -354,6 +421,11 @@ class H(SimpleHTTPRequestHandler):
         if self.path.startswith('/api/services'):
             force='force=1' in self.path
             body=json.dumps({'services':services(force=force),'checked':cache['t'],'pc':cache.get('pc')}).encode()
+            self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
+        if self.path.startswith('/api/taskmgr'):
+            try: payload=taskmgr()
+            except Exception: payload={'ok':False}
+            body=json.dumps(payload).encode()
             self.send_response(200); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
         if self.path.startswith('/api/aero-state'):
             body=json.dumps(aero_load()).encode()
