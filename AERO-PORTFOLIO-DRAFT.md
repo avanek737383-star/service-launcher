@@ -26,4 +26,4 @@ Story beats:
   only online when their Mac launchers run.
 - Credit: Andrew's vision + design calls (Aero, phone-in-phone, real
   recents, Jukebox+Koi test); Muse implementation/verification.
-- Version: Service Launcher v1.1.0; commit hash stamped at publish.
+- Version: Service Launcher v1.1.1; commit hash stamped at publish.
