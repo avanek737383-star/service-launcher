@@ -120,7 +120,7 @@ background:linear-gradient(180deg,#f3b49a,#e8835f 42%,#d8542e 55%,#c7431f)}
 .win.hidden,.pinst.hidden{visibility:hidden;pointer-events:none}
 /* ---------- phone-in-phone (unchanged functionally) ---------- */
 #phone{display:none;position:absolute;inset:0;flex-direction:column;z-index:10}
-#phone .psearch{margin:calc(env(safe-area-inset-top,0px) + 10px) 14px 4px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:24px;padding:10px 16px;box-shadow:0 4px 16px rgba(8,40,80,.3);color:#5a7186;font-size:15px;border:0;width:calc(100% - 28px);text-align:left}
+#phone .psearch{margin:calc(env(safe-area-inset-top,0px) + 10px) 14px 4px;display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.92);border-radius:24px;padding:10px 16px;box-shadow:0 4px 16px rgba(8,40,80,.3);color:#5a7186;font-size:15px;border:0;width:calc(100% - 84px);text-align:left}
 #pgridwrap{flex:1;overflow:hidden;position:relative}
 #pgrid{display:flex;height:100%;transition:transform .28s ease}
 .ppage{flex:0 0 100%;display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:6px 2px;padding:12px 10px}
@@ -150,10 +150,18 @@ border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -6px 24px rgba(4,32,72,.
 body.force-phone #desktop,body.force-phone #taskbar,body.force-phone #orb,body.force-phone #start,body.force-phone #windows,body.force-phone #status{display:none!important}
 body.force-phone #phone{display:flex}
 body.force-desktop #phone{display:none!important}
-.pinst{position:absolute;inset:0 0 64px 0;z-index:30;background:#fff}
-.pinst iframe{width:100%;height:100%;border:0}
-#nav-awake{font-size:15px!important;min-width:56px!important}
-#nav-awake.on{color:#ffe27a;text-shadow:0 0 10px #ffd23e}
+.pinst{position:absolute;inset:0 0 64px 0;z-index:30;background:#fff;transform-origin:50% 92%;
+transition:transform .28s cubic-bezier(.22,.9,.3,1),opacity .24s ease,border-radius .28s ease}
+.pinst iframe{width:100%;height:100%;border:0;display:block}
+.pinst.launching{transform:scale(.55) translateY(9%);opacity:0;border-radius:28px;overflow:hidden}
+.pinst.closing{transform:scale(.55) translateY(9%);opacity:0;border-radius:28px;overflow:hidden;pointer-events:none}
+#phone-awake{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:45;
+width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:17px;color:#e8f2fb;
+background:linear-gradient(180deg,rgba(210,238,255,.55),rgba(60,120,185,.55));
+backdrop-filter:blur(14px) saturate(1.6);-webkit-backdrop-filter:blur(14px) saturate(1.6);
+border:1px solid rgba(255,255,255,.8);box-shadow:0 6px 18px rgba(4,32,72,.45),inset 0 1px 0 rgba(255,255,255,.85)}
+#phone-awake.on{color:#ffe27a;text-shadow:0 0 10px #ffd23e;
+background:linear-gradient(180deg,rgba(255,240,180,.75),rgba(215,160,40,.6))}
 .rcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.85);border:1px solid #b9d6ee;border-radius:14px;padding:12px;margin:0 0 10px;font-size:16px;color:var(--ink)}
 .rcard .ic{font-size:30px}.rcard small{display:block;color:#55708c}
 .rcard .kill{margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid #d8a7a7;background:#fff0f0;color:#b03030;font-size:17px}
@@ -180,7 +188,8 @@ body.force-desktop #phone{display:none!important}
 <div id="pgridwrap"><div id="pgrid"></div></div>
 <div id="pdots"></div>
 <div id="pdock" class="glass"></div>
-<div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-home" aria-label="Home">○</button><button id="nav-back" aria-label="Back">◁</button><button id="nav-awake" aria-label="Awake" title="Awake: keep screen on">☀</button></div>
+<button id="phone-awake" aria-label="Awake: keep screen on" title="Awake: keep screen on" aria-pressed="false">☀</button>
+<div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-home" aria-label="Home">○</button><button id="nav-back" aria-label="Back">◁</button></div>
 <div id="psheet"><input id="pq" placeholder="Search services" autocomplete="off"><div id="presults"></div></div>
 </div>
 
@@ -203,7 +212,7 @@ openInstance(s)}
 function openInstance(s){let inst=instances.get(s.id);
 if(!inst){let el=document.createElement('div');
 let frame='<iframe src="'+esc(s.url)+'" allow="autoplay; microphone; camera; fullscreen; clipboard-write" title="'+esc(s.name)+'"></iframe>';
-if(isPhone()){el.className='pinst';el.innerHTML=frame;$('phone').appendChild(el)}
+if(isPhone()){el.className='pinst launching';el.innerHTML=frame;$('phone').appendChild(el)}
 else{el.className='win';let n=instances.size;
 el.style.left=(120+n*36)+'px';el.style.top=(46+n*30)+'px';
 el.innerHTML='<div class="bar"><span class="wic">'+esc(s.icon||'🧩')+'</span><span class="wt">'+esc(s.name)+'</span><span class="sp"></span>'
@@ -219,15 +228,22 @@ el.addEventListener('pointerdown',()=>{foreground=s.id;el.style.zIndex=++zTop;re
 dragWindow(el)}
 inst={el,s,since:new Date()};instances.set(s.id,inst)}
 let wasHidden=inst.el.classList.contains('hidden');
-foreground=s.id;inst.el.classList.remove('hidden');inst.el.style.zIndex=++zTop;
-if(wasHidden&&!isPhone()){inst.el.classList.add('restoring');
+foreground=s.id;inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
+if(isPhone()){if(wasHidden)inst.el.classList.add('launching');
+requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('launching')))}
+else if(wasHidden){inst.el.classList.add('restoring');
 requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('restoring')))}
 renderTaskbar()}
 function closeInstance(id){let inst=instances.get(id);if(!inst)return;
-inst.el.remove();instances.delete(id);if(foreground===id)foreground=null;renderTaskbar()}
+instances.delete(id);if(foreground===id)foreground=null;renderTaskbar();
+if(isPhone()&&!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
+setTimeout(()=>inst.el.remove(),270)}else inst.el.remove()}
 function minimizeInstance(id){let inst=instances.get(id);if(!inst)return;
 if(foreground===id)foreground=null;
-if(isPhone()||inst.el.classList.contains('hidden')){inst.el.classList.add('hidden');renderTaskbar();return}
+if(isPhone()){if(!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
+setTimeout(()=>{inst.el.classList.remove('closing');inst.el.classList.add('hidden')},270)}
+renderTaskbar();return}
+if(inst.el.classList.contains('hidden')){inst.el.classList.add('hidden');renderTaskbar();return}
 inst.el.classList.add('minimizing');renderTaskbar();
 setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}
 function toggleMax(id){let inst=instances.get(id);if(!inst||isPhone())return;let el=inst.el;
@@ -242,7 +258,9 @@ btn.textContent='❐';btn.title='Restore Down';btn.setAttribute('aria-label','Re
 foreground=id;el.classList.remove('hidden');el.style.zIndex=++zTop;renderTaskbar()}
 function backgroundAll(){let ids=[...instances.keys()];foreground=null;
 ids.forEach(id=>{let inst=instances.get(id);
-if(isPhone()||inst.el.classList.contains('hidden'))inst.el.classList.add('hidden');
+if(isPhone()){if(!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
+setTimeout(()=>{inst.el.classList.remove('closing');inst.el.classList.add('hidden')},270)}}
+else if(inst.el.classList.contains('hidden'))inst.el.classList.add('hidden');
 else{inst.el.classList.add('minimizing');
 setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}});
 renderTaskbar()}
@@ -406,10 +424,10 @@ fetch('/api/aero-state',{cache:'no-store'}).then(r=>r.json())]);
 services=a.services||[];state={...state,...b};try{localStorage.setItem('aero-cache',JSON.stringify({services,state}))}catch(e){}renderAll();
 }catch(e){$('status').textContent='Could not load services — pull to retry / Refresh status'}}
 let wakeLock=null;
-$('nav-awake').onclick=async()=>{try{
-if(wakeLock){await wakeLock.release();wakeLock=null;$('nav-awake').classList.remove('on')}
-else{wakeLock=await navigator.wakeLock.request('screen');$('nav-awake').classList.add('on');
-wakeLock.addEventListener('release',()=>{wakeLock=null;$('nav-awake').classList.remove('on')})}
+$('phone-awake').onclick=async()=>{try{
+if(wakeLock){await wakeLock.release();wakeLock=null;$('phone-awake').classList.remove('on');$('phone-awake').setAttribute('aria-pressed','false')}
+else{wakeLock=await navigator.wakeLock.request('screen');$('phone-awake').classList.add('on');$('phone-awake').setAttribute('aria-pressed','true');
+wakeLock.addEventListener('release',()=>{wakeLock=null;$('phone-awake').classList.remove('on');$('phone-awake').setAttribute('aria-pressed','false')})}
 }catch(e){alert('Awake (wake lock) is not available in this browser.')}};
 addEventListener('resize',()=>renderDesktop());
 try{let c=JSON.parse(localStorage.getItem('aero-cache')||'null');
