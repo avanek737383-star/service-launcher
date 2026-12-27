@@ -83,20 +83,29 @@ box-shadow:0 12px 36px rgba(4,32,72,.5),inset 0 1px 0 #fff;border:1px solid #9db
 #ctx button:hover{background:linear-gradient(180deg,#e3f3ff,#b7ddfb);border-color:#8fc3ee}
 #status{position:absolute;right:14px;bottom:52px;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.8);font-size:12px;text-align:right;z-index:5;display:none;padding:7px 12px;border-radius:5px;background:rgba(10,50,100,.55);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.6)}
 /* ---------- Aero windows ---------- */
-#windows{position:absolute;inset:0 0 40px 0;pointer-events:none;z-index:20}
-.win{position:absolute;width:min(980px,92vw);height:min(680px,84vh);pointer-events:auto;display:flex;flex-direction:column;resize:both;min-width:320px;min-height:240px;
+#windows{position:absolute;inset:0 0 40px 0;pointer-events:none;z-index:20;overflow:hidden}
+.win{position:absolute;width:min(980px,92vw);height:min(680px,84vh);pointer-events:auto;display:flex;flex-direction:column;min-width:320px;min-height:240px;overflow:hidden;
 border-radius:8px 8px 5px 5px;padding:0 8px 8px;
 background:linear-gradient(180deg,rgba(215,240,255,.55),rgba(145,200,242,.38) 30%,rgba(105,170,228,.42));
 backdrop-filter:blur(16px) saturate(1.65);-webkit-backdrop-filter:blur(16px) saturate(1.65);
 border:1px solid rgba(240,250,255,.85);
 box-shadow:0 22px 60px rgba(3,26,60,.6),inset 0 1px 0 rgba(255,255,255,.95),inset 1px 0 0 rgba(255,255,255,.5),inset -1px 0 0 rgba(255,255,255,.5)}
-.win.max{border-radius:0;resize:none}
+.win.max{border-radius:0}
 .win .bar{display:flex;align-items:flex-start;gap:7px;padding:5px 0 6px 3px;cursor:move;user-select:none;color:#000;font-size:12px;font-weight:400;
 text-shadow:0 0 9px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.8)}
 .win .bar .wic{font-size:16px;line-height:1;display:inline-flex;align-items:center;height:18px}
 .win .bar .wt{padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .win .bar .sp{flex:1}
-.win iframe{flex:1;border:1px solid rgba(20,60,105,.55);width:100%;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+.win iframe{flex:1;min-width:0;min-height:0;border:1px solid rgba(20,60,105,.55);width:100%;max-width:100%;display:block;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
+/* Win7 edge/corner resize handles (Andrew Dec 27: grab edges like real Win7) */
+.rz{position:absolute;z-index:6;touch-action:none}
+.rz.n{top:0;left:14px;right:14px;height:8px;cursor:ns-resize}.rz.s{bottom:0;left:14px;right:14px;height:8px;cursor:ns-resize}
+.rz.e{right:0;top:14px;bottom:14px;width:8px;cursor:ew-resize}.rz.w{left:0;top:14px;bottom:14px;width:8px;cursor:ew-resize}
+.rz.ne{top:0;right:0;width:16px;height:16px;cursor:nesw-resize}.rz.sw{bottom:0;left:0;width:16px;height:16px;cursor:nesw-resize}
+.rz.nw{top:0;left:0;width:16px;height:16px;cursor:nwse-resize}.rz.se{bottom:0;right:0;width:16px;height:16px;cursor:nwse-resize}
+.win.max .rz{display:none}
+body.resizing #dragshield{cursor:var(--rzcursor,default)}
+.win.resizing{transition:none}
 .win .cap{display:flex;margin:-5px -8px 0 0}
 .wbtn{width:28px;height:19px;padding:0;display:grid;place-items:center;font-size:11px;line-height:1;color:#0a2c4c;
 border:1px solid rgba(255,255,255,.85);border-top:0;margin-left:-1px;
@@ -153,7 +162,7 @@ body.force-phone #phone{display:flex}
 body.force-desktop #phone{display:none!important}
 .pinst{position:absolute;inset:0 0 64px 0;z-index:30;background:#fff;transform-origin:50% 92%;
 transition:transform .28s cubic-bezier(.22,.9,.3,1),opacity .24s ease,border-radius .28s ease}
-.pinst iframe{width:100%;height:100%;border:0;display:block}
+.pinst{overflow:hidden}.pinst iframe{width:100%;max-width:100%;height:100%;border:0;display:block}
 .pinst.launching{transform:scale(.55) translateY(9%);opacity:0;border-radius:28px;overflow:hidden}
 .pinst.closing{transform:scale(.55) translateY(9%);opacity:0;border-radius:28px;overflow:hidden;pointer-events:none}
 #phone-awake{position:absolute;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:45;
@@ -195,27 +204,38 @@ background:linear-gradient(180deg,rgba(255,240,180,.75),rgba(215,160,40,.6))}
 <div id="status"></div>
 <div id="desktop"></div><div id="windows"></div>
 <button id="orb" aria-label="Start" title="Start"><svg viewBox="0 0 48 48" aria-hidden="true"><defs>
-<radialGradient id="orbsphere" cx="36%" cy="28%" r="78%">
-<stop offset="0%" stop-color="#eaf8ff"/><stop offset="34%" stop-color="#9fd4f5"/>
-<stop offset="66%" stop-color="#3d94d8"/><stop offset="92%" stop-color="#14548f"/>
-<stop offset="100%" stop-color="#0d3f6e"/></radialGradient>
-<linearGradient id="paneR" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb59a"/><stop offset=".55" stop-color="#f65314"/><stop offset="1" stop-color="#c93a08"/></linearGradient>
-<linearGradient id="paneG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d6f79a"/><stop offset=".55" stop-color="#7cbb00"/><stop offset="1" stop-color="#5c8f00"/></linearGradient>
-<linearGradient id="paneB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8e2ff"/><stop offset=".55" stop-color="#00a1f1"/><stop offset="1" stop-color="#0073b8"/></linearGradient>
-<linearGradient id="paneY" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a0"/><stop offset=".55" stop-color="#ffbb00"/><stop offset="1" stop-color="#e09a00"/></linearGradient>
+<radialGradient id="orbsphere" cx="38%" cy="26%" r="82%">
+<stop offset="0%" stop-color="#ffffff" stop-opacity=".92"/><stop offset="30%" stop-color="#cfeeff" stop-opacity=".55"/>
+<stop offset="62%" stop-color="#7cc3ee" stop-opacity=".42"/><stop offset="88%" stop-color="#2b7cc2" stop-opacity=".55"/>
+<stop offset="100%" stop-color="#0e4d86" stop-opacity=".78"/></radialGradient>
+<linearGradient id="paneR" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffc9a3"/><stop offset=".38" stop-color="#ff7a2f"/><stop offset=".72" stop-color="#f65314"/><stop offset="1" stop-color="#c93a08"/></linearGradient>
+<linearGradient id="paneG" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#e6ffa8"/><stop offset=".38" stop-color="#a8dc3a"/><stop offset=".72" stop-color="#7cbb00"/><stop offset="1" stop-color="#55850a"/></linearGradient>
+<linearGradient id="paneB" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#bdeaff"/><stop offset=".38" stop-color="#3fc1f7"/><stop offset=".72" stop-color="#00a1f1"/><stop offset="1" stop-color="#006db4"/></linearGradient>
+<linearGradient id="paneY" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#fff7b0"/><stop offset=".38" stop-color="#ffd83a"/><stop offset=".72" stop-color="#ffbb00"/><stop offset="1" stop-color="#d98e00"/></linearGradient>
+<linearGradient id="panegloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <clipPath id="orbclip"><circle cx="24" cy="24" r="21.5"/></clipPath>
-<filter id="orbblur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+<filter id="orbblur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>
 <circle cx="24" cy="24" r="21.5" fill="url(#orbsphere)"/>
 <g clip-path="url(#orbclip)">
-<path d="M12.5 16.2 Q17.8 13.4 23 14.9 L23 23.1 Q17.8 21.7 12.5 23.2 Z" fill="url(#paneR)"/>
-<path d="M25 15 Q30.2 16.2 35.5 13.9 L35.5 23.1 Q30.2 24.9 25 23.2 Z" fill="url(#paneG)"/>
-<path d="M12.5 25.1 Q17.8 23.7 23 25.1 L23 33.6 Q17.8 32.3 12.5 34.1 Z" fill="url(#paneB)"/>
-<path d="M25 25.2 Q30.2 26.8 35.5 25 L35.5 34.6 Q30.2 36 25 33.7 Z" fill="url(#paneY)"/>
-<ellipse cx="17.5" cy="10.5" rx="11" ry="5.2" fill="#fff" opacity=".8" filter="url(#orbblur)" transform="rotate(-18 17.5 10.5)"/>
-<ellipse cx="24" cy="43" rx="13" ry="4.5" fill="#bfe8ff" opacity=".45" filter="url(#orbblur)"/>
+<g opacity=".35" filter="url(#orbblur)" transform="translate(0 1.6)" fill="#06345e">
+<path d="M9.5 15.5 C14 12.8 19 12.2 23.2 13.4 L23.2 22.6 C18.5 21.6 13.8 22 9.5 24 Z"/>
+<path d="M25.2 13.6 C29.5 14.6 34 13.8 38.5 11.2 L38.5 22.2 C34 24.6 29.5 24.8 25.2 22.8 Z"/>
+<path d="M9.5 26 C13.8 24.2 18.5 23.8 23.2 24.7 L23.2 34.2 C19 33.2 14 33.8 9.5 36 Z"/>
+<path d="M25.2 24.9 C29.5 26.8 34 26.6 38.5 24.4 L38.5 36.8 C34 38.2 29.5 37 25.2 34.5 Z"/></g>
+<path d="M9.5 15.5 C14 12.8 19 12.2 23.2 13.4 L23.2 22.6 C18.5 21.6 13.8 22 9.5 24 Z" fill="url(#paneR)"/>
+<path d="M25.2 13.6 C29.5 14.6 34 13.8 38.5 11.2 L38.5 22.2 C34 24.6 29.5 24.8 25.2 22.8 Z" fill="url(#paneG)"/>
+<path d="M9.5 26 C13.8 24.2 18.5 23.8 23.2 24.7 L23.2 34.2 C19 33.2 14 33.8 9.5 36 Z" fill="url(#paneB)"/>
+<path d="M25.2 24.9 C29.5 26.8 34 26.6 38.5 24.4 L38.5 36.8 C34 38.2 29.5 37 25.2 34.5 Z" fill="url(#paneY)"/>
+<g fill="url(#panegloss)">
+<path d="M9.5 15.5 C14 12.8 19 12.2 23.2 13.4 L23.2 22.6 C18.5 21.6 13.8 22 9.5 24 Z"/>
+<path d="M25.2 13.6 C29.5 14.6 34 13.8 38.5 11.2 L38.5 22.2 C34 24.6 29.5 24.8 25.2 22.8 Z"/>
+<path d="M9.5 26 C13.8 24.2 18.5 23.8 23.2 24.7 L23.2 34.2 C19 33.2 14 33.8 9.5 36 Z"/>
+<path d="M25.2 24.9 C29.5 26.8 34 26.6 38.5 24.4 L38.5 36.8 C34 38.2 29.5 37 25.2 34.5 Z"/></g>
+<ellipse cx="17" cy="9.5" rx="11.5" ry="5" fill="#fff" opacity=".85" filter="url(#orbblur)" transform="rotate(-16 17 9.5)"/>
+<ellipse cx="24" cy="44" rx="13" ry="4.2" fill="#cfeeff" opacity=".5" filter="url(#orbblur)"/>
 </g>
-<circle cx="24" cy="24" r="21.5" fill="none" stroke="rgba(230,248,255,.95)" stroke-width="1.4"/>
-<circle cx="24" cy="24" r="22.6" fill="none" stroke="rgba(10,50,100,.55)" stroke-width="1"/>
+<circle cx="24" cy="24" r="21.5" fill="none" stroke="rgba(235,250,255,.95)" stroke-width="1.3"/>
+<circle cx="24" cy="24" r="22.6" fill="none" stroke="rgba(8,45,92,.6)" stroke-width="1"/>
 </svg></button>
 <div id="taskbar"><span id="pins" style="display:flex;gap:6px"></span>
 <div id="tray"><div id="clock"></div><div class="d" id="date"></div></div><button id="showdesk" title="Show desktop (minimize all — apps keep running)" aria-label="Show desktop"></button></div>
@@ -245,7 +265,7 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 if(params.get('mode')==='phone')document.body.classList.add('force-phone');
 if(params.get('mode')==='desktop')document.body.classList.add('force-desktop');
-let services=[],state={pins:[],usage:{},recent:[],positions:{}},opened=new Set(),query='',semantic={},semFor='',page=0,startView='pinned';
+let services=[],state={pins:[],usage:{},recent:[],positions:{},geometry:{}},opened=new Set(),query='',semantic={},semFor='',page=0,startView='pinned';
 const byId=id=>services.find(s=>s.id===id)||(id==='__taskmgr'?{id:'__taskmgr',name:'Task Manager',icon:'📊'}:undefined);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 async function api(action,data){try{let r=await fetch('/api/aero-state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...data})});
@@ -261,7 +281,15 @@ if(!inst){let el=document.createElement('div');
 let frame='<iframe src="'+esc(s.url)+'" allow="autoplay; microphone; camera; fullscreen; clipboard-write" title="'+esc(s.name)+'"></iframe>';
 if(isPhone()){el.className='pinst launching';el.innerHTML=frame;$('phone').appendChild(el)}
 else{el.className='win';let n=instances.size;
-el.style.left=(120+n*36)+'px';el.style.top=(46+n*30)+'px';
+let g=(state.geometry||{})[s.id];
+if(g){el.style.left=Math.max(0,Math.min(g.x,innerWidth-160))+'px';
+el.style.top=Math.max(0,Math.min(g.y,innerHeight-140))+'px';
+el.style.width=Math.max(320,Math.min(g.w,innerWidth))+'px';
+el.style.height=Math.max(240,Math.min(g.h,innerHeight-40))+'px'}
+else{el.style.left=(120+n*36)+'px';el.style.top=(46+n*30)+'px';
+/* TP-Link admin page has a wide min-width; open Router wide enough
+   that it fits without its own horizontal scroll (Andrew Dec 27) */
+if(s.id==='router'){el.style.width='min(1180px,96vw)';el.style.left='max(8px,calc(50vw - 590px))'}}
 el.innerHTML='<div class="bar"><span class="wic"><span class="em">'+esc(s.icon||'🧩')+'</span></span><span class="wt">'+esc(s.name)+'</span><span class="sp"></span>'
 +'<span class="cap"><button class="wbtn" data-w="min" title="Minimize (keeps running)" aria-label="Minimize">—</button>'
 +'<button class="wbtn" data-w="max" title="Maximize" aria-label="Maximize">▢</button>'
@@ -273,7 +301,7 @@ el.querySelector('[data-w=max]').onclick=()=>toggleMax(s.id);
 el.querySelector('[data-w=close]').onclick=()=>closeInstance(s.id);
 el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='BUTTON')toggleMax(s.id)});
 el.addEventListener('pointerdown',()=>{foreground=s.id;el.style.zIndex=++zTop;renderTaskbar()},true);
-dragWindow(el);let ld=el.querySelector('.winload'),fr=el.querySelector('iframe');
+dragWindow(el,s.id);addResizeHandles(el,s.id);let ld=el.querySelector('.winload'),fr=el.querySelector('iframe');
 let slow=setTimeout(()=>{if(ld&&ld.isConnected)ld.lastElementChild.textContent='Still loading '+s.name+'…'},15000);
 fr.addEventListener('load',()=>{clearTimeout(slow);if(ld)ld.remove()})}
 inst={el,s,since:new Date()};instances.set(s.id,inst)}
@@ -315,7 +343,36 @@ else if(inst.el.classList.contains('hidden'))inst.el.classList.add('hidden');
 else{inst.el.classList.add('minimizing');
 setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}});
 renderTaskbar()}
-function dragWindow(el){let bar=el.querySelector('.bar'),sx,sy,ox,oy,dx=0,dy=0,raf=0;
+function saveGeometry(el,id){if(!id||el.classList.contains('max'))return;
+api('geometry',{id,geom:{x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}})}
+function addResizeHandles(el,id){for(let dir of['n','s','e','w','ne','nw','se','sw']){
+let h=document.createElement('div');h.className='rz '+dir;h.dataset.dir=dir;
+h.setAttribute('aria-hidden','true');el.appendChild(h);
+h.addEventListener('pointerdown',e=>{if(el.classList.contains('max'))return;
+e.preventDefault();e.stopPropagation();el.style.zIndex=++zTop;
+let sx=e.clientX,sy=e.clientY,ox=el.offsetLeft,oy=el.offsetTop,ow=el.offsetWidth,oh=el.offsetHeight,raf=0,cur=null;
+document.body.classList.add('dragging','resizing');el.classList.add('resizing');
+document.body.style.setProperty('--rzcursor',getComputedStyle(h).cursor);
+try{h.setPointerCapture(e.pointerId)}catch(_){}
+function apply(){raf=0;if(!cur)return;
+el.style.left=cur.x+'px';el.style.top=cur.y+'px';
+el.style.width=cur.w+'px';el.style.height=cur.h+'px'}
+function move(ev){let dx=ev.clientX-sx,dy=ev.clientY-sy,x=ox,y=oy,w=ow,hgt=oh;
+if(dir.includes('e'))w=ow+dx;if(dir.includes('s'))hgt=oh+dy;
+if(dir.includes('w')){w=ow-dx;x=ox+dx}if(dir.includes('n')){hgt=oh-dy;y=oy+dy}
+if(w<320){if(dir.includes('w'))x-=320-w;w=320}
+if(hgt<240){if(dir.includes('n'))y-=240-hgt;hgt=240}
+x=Math.max(0,Math.min(x,innerWidth-120));y=Math.max(0,Math.min(y,innerHeight-120));
+w=Math.min(w,innerWidth-x);hgt=Math.min(hgt,innerHeight-40-y);
+cur={x,y,w,h:hgt};if(!raf)raf=requestAnimationFrame(apply)}
+function up(){h.removeEventListener('pointermove',move);
+h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);
+if(raf){cancelAnimationFrame(raf);apply()}
+document.body.classList.remove('dragging','resizing');el.classList.remove('resizing');
+saveGeometry(el,id)}
+h.addEventListener('pointermove',move);
+h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}}
+function dragWindow(el,id){let bar=el.querySelector('.bar'),sx,sy,ox,oy,dx=0,dy=0,raf=0;
 function apply(){raf=0;el.style.transform='translate('+dx+'px,'+dy+'px)'}
 bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||el.classList.contains('max'))return;
 sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;dx=0;dy=0;
@@ -327,7 +384,8 @@ if(!raf)raf=requestAnimationFrame(apply)});
 function endDrag(){if(sx===undefined)return;sx=undefined;
 if(raf){cancelAnimationFrame(raf);raf=0}
 el.style.left=(ox+dx)+'px';el.style.top=(oy+dy)+'px';el.style.transform='';
-el.classList.remove('dragging');document.body.classList.remove('dragging')}
+el.classList.remove('dragging');document.body.classList.remove('dragging');
+if(dx||dy)saveGeometry(el,id)}
 bar.addEventListener('pointerup',endDrag);
 bar.addEventListener('pointercancel',endDrag)}
 function stateDot(s){return s.state==='busy'?'busy':(s.online?'on':'off')}
@@ -492,8 +550,13 @@ let tmTimer=null,tmHist=[],tmTab='perf',tmData=null;
 function openTaskManager(){closeStart();let inst=instances.get(TASKMGR.id);
 if(inst){openInstance(TASKMGR);return}
 let el=document.createElement('div');el.className='win';let n=instances.size;
-el.style.left=(170+n*36)+'px';el.style.top=(60+n*30)+'px';
-el.style.width='min(760px,94vw)';el.style.height='min(560px,86vh)';
+let g=(state.geometry||{})[TASKMGR.id];
+if(g){el.style.left=Math.max(0,Math.min(g.x,innerWidth-160))+'px';
+el.style.top=Math.max(0,Math.min(g.y,innerHeight-140))+'px';
+el.style.width=Math.max(320,Math.min(g.w,innerWidth))+'px';
+el.style.height=Math.max(240,Math.min(g.h,innerHeight-40))+'px'}
+else{el.style.left=(170+n*36)+'px';el.style.top=(60+n*30)+'px';
+el.style.width='min(760px,94vw)';el.style.height='min(560px,86vh)'}
 el.innerHTML='<div class="bar"><span class="wic"><span class="em">📊</span></span><span class="wt">Windows Task Manager</span><span class="sp"></span>'
 +'<span class="cap"><button class="wbtn" data-w="min" title="Minimize (keeps running)" aria-label="Minimize">—</button>'
 +'<button class="wbtn" data-w="max" title="Maximize" aria-label="Maximize">▢</button>'
@@ -510,7 +573,7 @@ el.querySelector('[data-w=max]').onclick=()=>toggleMax(TASKMGR.id);
 el.querySelector('[data-w=close]').onclick=()=>closeInstance(TASKMGR.id);
 el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='BUTTON')toggleMax(TASKMGR.id)});
 el.addEventListener('pointerdown',()=>{foreground=TASKMGR.id;el.style.zIndex=++zTop;renderTaskbar()},true);
-dragWindow(el);
+dragWindow(el,TASKMGR.id);addResizeHandles(el,TASKMGR.id);
 el.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tmTab=b.dataset.t;tmRender()});
 instances.set(TASKMGR.id,{el,s:TASKMGR,since:new Date()});
 foreground=TASKMGR.id;el.style.zIndex=++zTop;renderTaskbar();

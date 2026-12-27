@@ -53,3 +53,14 @@ Story beats:
 - Start menu restructured to true Win7: Pinned/Most-used with
   breathing room, All Services > at the bottom of the left pane,
   < Back to return, search from either view.
+
+### Round 6 (Dec 27, 2026): wavy flag orb, real window resizing
+Andrew: the orb "still doesn't look like the Windows 7 icon" — flat
+squares in a blue circle. Redrawn with true wavy bezier panes,
+per-pane gradients and gloss inside a clear glass sphere, matching his
+taskbar reference; the same flag artwork now fills the macOS Dock
+squircle. Windows gained Win7 edge/corner resize handles (the native
+CSS resize grip was tiny and the iframe stole it), with per-app
+size/position remembered server-side. The Router window could be
+side-scrolled because the TP-Link page is wider than the window; the
+shell now clips horizontal overflow and Router opens wide enough to fit.

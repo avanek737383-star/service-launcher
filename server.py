@@ -299,7 +299,7 @@ def semantic_search(q):
 AERO_STATE = ROOT/'aero-state.json'
 _aero_lock = threading.Lock()
 AERO_DEFAULT = {'pins':['jukebox','jellyfin','bark-counter','porch-camera'],
-                'usage':{},'recent':[],'positions':{}}
+                'usage':{},'recent':[],'positions':{},'geometry':{}}
 def aero_load():
     try:
         d=json.loads(AERO_STATE.read_text())
@@ -321,6 +321,19 @@ def aero_apply(action, data):
             st['usage'][sid]=int(st['usage'].get(sid,0))+1
             st['recent']=[x for x in st['recent'] if x!=sid]; st['recent'].insert(0,sid)
             st['recent']=st['recent'][:12]
+        elif action=='geometry':
+            # per-app window geometry (Andrew Dec 27: resize like Win7,
+            # remember size/pos). Task Manager is a shell app, not in
+            # the registry, so it is allowed explicitly.
+            g=data.get('geom') or {}
+            if (sid in reg or sid=='__taskmgr') and isinstance(g,dict) and all(
+                    isinstance(g.get(k),(int,float)) for k in ('x','y','w','h')):
+                st.setdefault('geometry',{})[sid]={
+                    'x':max(0,min(float(g['x']),4000)),
+                    'y':max(0,min(float(g['y']),3000)),
+                    'w':max(320,min(float(g['w']),4000)),
+                    'h':max(240,min(float(g['h']),3000))}
+            else: return None
         elif action=='positions':
             pos=data.get('positions') or {}
             st['positions']={k:{'x':float(v['x']),'y':float(v['y'])}

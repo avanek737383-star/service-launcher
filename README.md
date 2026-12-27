@@ -57,3 +57,12 @@ Andrew's idea (Dec 14, 2026): one mobile-friendly, installable launcher for ever
 - v1.0.13 (Dec 15, 2026): full-bleed bottom. iOS standalone PWAs report a viewport one status-bar short, so the fixed viewer stopped above the physical screen bottom and left a white band under every service. The viewer is now sized `100vh` in standalone/fullscreen (100dvh in a browser tab), root/iframe backgrounds are themed instead of white, and hub content pads above the home indicator while the background bleeds under it - the home bar floats over the app instead of eating a strip of it. Service-worker cache bumped to `launcher-v8`.
 - v1.0.12 (Dec 15, 2026): viewer iframe `allow` also delegates `accelerometer; gyroscope; magnetometer`, so cross-origin services that use device orientation (CellRadar compass) get sensor access inside the hub instead of a blocked-compass modal. Same delegation gap as the v1.0.11 mic/camera fix; service-worker cache bumped to `launcher-v7` so phones pick up the new viewer.
 - v1.0.11 (Dec 15, 2026): viewer iframe now carries `allow="microphone; camera; autoplay; fullscreen; geolocation; clipboard-write"`. Services open cross-origin (different port), and browsers delegate mic/camera to such frames only when the embedding page says so - without it, Voice Recorder (and Bird ID sound ID) got an instant "permission denied" with no prompt ever shown.
+
+## v1.1.9 (Dec 27, 2026) — wavy orb flag, edge resize, no side-scroll
+Start orb redrawn as the proper Windows 7 wavy flag (bezier panes,
+gradients + gloss, clear glass sphere; personal tailnet tribute like the
+wallpaper). Desktop windows resize from all 4 edges + 4 corners with
+Win7 cursors and a drag shield; size/position persist per app
+(server-side `geometry` in aero-state). Shell clips horizontal overflow
+so app windows never side-pan; Router opens wide (1180px) because the
+TP-Link admin page has a wide min-width of its own.
