@@ -275,6 +275,19 @@
       "type": "Fun"
     },
     {
+      "desc": "MDOT highway cams with approx live vehicle counts",
+      "health": "http://127.0.0.1:8144/healthz",
+      "host": "nuc",
+      "icon": "\ud83d\udee3\ufe0f",
+      "id": "highway-cam-hub",
+      "keywords": "highway traffic cameras mdot mi drive cars vehicles grand rapids detroit freeway cams",
+      "name": "Highway Cam Hub",
+      "origin": "NUC",
+      "port": 8532,
+      "start": "On the NUC: sudo rc-service highway-cam-hub restart",
+      "type": "Explore"
+    },
+    {
       "desc": "Family music game \u2014 always-on Dan PC",
       "host": "dan",
       "icon": "\ud83c\udfb5",
