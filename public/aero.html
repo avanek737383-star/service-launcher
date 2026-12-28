@@ -437,7 +437,7 @@ const instances=new Map();let zTop=20,foreground=null;let mru=[];
 function bringToFront(id){let inst=instances.get(id);if(!inst)return;
 clearShowDeskRestore();
 foreground=id;touchMRU(id);
-inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
+inst.el.classList.remove('hidden','closing','minimizing');inst.el.style.zIndex=++zTop;
 renderTaskbar()}
 function touchMRU(id){mru=[id,...mru.filter(x=>x!==id)]}
 const NO_EMBED=new Set(['printer']);
@@ -477,7 +477,7 @@ let slow=setTimeout(()=>{if(ld&&ld.isConnected)ld.lastElementChild.textContent='
 fr.addEventListener('load',()=>{clearTimeout(slow);if(ld)ld.remove();forwardCmdW(fr)})}
 inst={el,s,since:new Date()};instances.set(s.id,inst)}
 let wasHidden=inst.el.classList.contains('hidden');
-foreground=s.id;touchMRU(s.id);inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
+foreground=s.id;touchMRU(s.id);inst.el.classList.remove('hidden','closing','minimizing');inst.el.style.zIndex=++zTop;
 hidePeek();
 if(isPhone()){if(wasHidden)inst.el.classList.add('launching');
 requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('launching')))}
@@ -496,11 +496,11 @@ function minimizeInstance(id){let inst=instances.get(id);if(!inst)return;
 dropFromShowDeskRestore(id);
 if(foreground===id)foreground=null;
 if(isPhone()){if(!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
-setTimeout(()=>{inst.el.classList.remove('closing');inst.el.classList.add('hidden')},270)}
+setTimeout(()=>{if(!inst.el.classList.contains('closing'))return;inst.el.classList.remove('closing');inst.el.classList.add('hidden')},270)}
 renderTaskbar();return}
 if(inst.el.classList.contains('hidden')){inst.el.classList.add('hidden');renderTaskbar();return}
 inst.el.classList.add('minimizing');renderTaskbar();
-setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}
+setTimeout(()=>{if(!inst.el.classList.contains('minimizing'))return;inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}
 function toggleMax(id){let inst=instances.get(id);if(!inst||isPhone())return;let el=inst.el;
 let btn=el.querySelector('[data-w=max]');
 if(el.classList.contains('max')){el.classList.remove('max');
@@ -510,14 +510,14 @@ else{inst.prev={l:el.style.left,t:el.style.top,w:el.style.width,h:el.style.heigh
 el.classList.add('max');el.style.left='0px';el.style.top='0px';
 el.style.width='100%';el.style.height='100%';
 btn.textContent='❐';btn.title='Restore Down';btn.dataset.tip='Restore Down';btn.setAttribute('aria-label','Restore Down')}
-foreground=id;el.classList.remove('hidden');el.style.zIndex=++zTop;renderTaskbar()}
+foreground=id;el.classList.remove('hidden','minimizing');el.style.zIndex=++zTop;renderTaskbar()}
 function backgroundAll(){clearShowDeskRestore();let ids=[...instances.keys()];foreground=null;
 ids.forEach(id=>{let inst=instances.get(id);
 if(isPhone()){if(!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
-setTimeout(()=>{inst.el.classList.remove('closing');inst.el.classList.add('hidden')},270)}}
+setTimeout(()=>{if(!inst.el.classList.contains('closing'))return;inst.el.classList.remove('closing');inst.el.classList.add('hidden')},270)}}
 else if(inst.el.classList.contains('hidden'))inst.el.classList.add('hidden');
 else{inst.el.classList.add('minimizing');
-setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}});
+setTimeout(()=>{if(!inst.el.classList.contains('minimizing'))return;inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}});
 renderTaskbar()}
 function saveGeometry(el,id){if(!id||id.startsWith('__procinfo')||el.classList.contains('max'))return;
 api('geometry',{id,geom:{x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}})}
@@ -793,13 +793,13 @@ if(plan.action==='minimize'){
 showDeskRestore=plan.ids;showDeskForeground=foreground;foreground=null;
 plan.ids.forEach(id=>{let inst=instances.get(id);if(!inst)return;
 inst.el.classList.add('minimizing');
-setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)});
+setTimeout(()=>{if(!inst.el.classList.contains('minimizing'))return;inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)});
 renderTaskbar();syncShowDeskBtn();return}
 /* restore exactly the minimized set; z-order was never touched */
 let restored=[];
 plan.ids.forEach(id=>{let inst=instances.get(id);if(!inst)return;
-if(!inst.el.classList.contains('hidden'))return;
-inst.el.classList.remove('hidden');restored.push(id);
+if(!inst.el.classList.contains('hidden')&&!inst.el.classList.contains('minimizing'))return;
+inst.el.classList.remove('hidden','minimizing');restored.push(id);
 inst.el.classList.add('restoring');
 requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('restoring')))});
 foreground=(showDeskForeground&&restored.includes(showDeskForeground))?showDeskForeground
@@ -879,7 +879,7 @@ function saveClockTZ(){try{localStorage.setItem('aero-clock-tz',
 JSON.stringify({tz:clockTZ.tz,source:clockTZ.source,asked:true}))}catch(e){}}
 function renderClockTZNote(){let el=$('cf-tz');if(!el)return;
 el.textContent=clockLocating?'Locating…'
-:clockTZ.tz.replace(/_/g,' ')+(clockTZ.source==='location'?' · from your location':' · system timezone')}
+:(clockTZ.source==='location'&&clockTZ.tz!==systemTZ?clockTZ.tz.replace(/_/g,' ')+' · from your location':'')}
 function maybeLocateClock(){if(isPhone()||clockLocating||!navigator.geolocation)return;
 let ask=()=>{clockLocating=true;renderClockTZNote();
 navigator.geolocation.getCurrentPosition(pos=>{clockLocating=false;clockLocAsked=true;
