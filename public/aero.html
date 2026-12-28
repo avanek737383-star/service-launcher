@@ -345,7 +345,7 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 <button id="r-phone">Phone view</button>
 <button id="r-open">Open now</button><button id="r-refresh">Refresh status</button>
 </div></div>
-<div id="searchbar"><input id="q" placeholder="Search programs and files" autocomplete="off"></div></div>
+<div id="searchbar"><input id="q" placeholder="Search programs and files" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false"></div></div>
 <div id="ctx"></div><div id="peek" role="button" aria-label="Window preview"></div><div id="dragshield"></div>
 
 <div id="phone">
@@ -355,7 +355,7 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 <div id="pdock" class="glass"></div>
 <button id="phone-awake" aria-label="Awake: keep screen on" title="Awake: keep screen on" aria-pressed="false"><span class="em">☀</span></button>
 <div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-home" aria-label="Home">○</button></div>
-<div id="psheet"><input id="pq" type="search" enterkeyhint="search" placeholder="Search services" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="presults"></div></div>
+<div id="psheet"><input id="pq" type="search" enterkeyhint="search" placeholder="Search services" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false"><div id="presults"></div></div>
 </div>
 
 <script>
@@ -819,9 +819,10 @@ $('presults').innerHTML=r.length?r.map(x=>srow(x)).join(''):'<p>No matches.</p>'
 wireResultRows()}
 /* One tap = keyboard (Andrew Dec 27 2026): iOS only raises the keyboard
    when focus() runs synchronously inside the tap handler — the old
-   setTimeout(40) focus opened the sheet but left the keyboard down. */
-$('psearchbtn').onclick=()=>{openSheet($('pq').value.trim()?undefined:'');
-if($('pq').value.trim())renderPhoneResults();$('pq').focus()};
+   setTimeout(40) focus opened the sheet but left the keyboard down.
+   Opening search always starts fresh (Andrew Dec 27 8:04 PM): the
+   previous query/results/semantic state are cleared, never restored. */
+$('psearchbtn').onclick=()=>{$('pq').value='';semantic={};semFor='';semSeq++;clearTimeout(semTimer);openSheet('');$('pq').focus()};
 $('pq').addEventListener('input',e=>{scheduleSemantic(e.target.value);
 if(e.target.value.trim())renderPhoneResults();else $('presults').innerHTML=''});
 /* Keyboard Search key collapses the keyboard so results get the full
