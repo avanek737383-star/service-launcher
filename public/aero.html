@@ -187,10 +187,35 @@ border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -6px 24px rgba(4,32,72,.
    targets read clearly; highlight is .pressing only, killed by scroll. */
 #presults .srow{background:rgba(255,255,255,.72);border:1px solid rgba(90,140,190,.45);border-radius:12px;padding:11px 12px;margin:0 0 8px;font-size:15px;-webkit-tap-highlight-color:transparent}
 #presults .srow.pressing{background:linear-gradient(180deg,#cfeaff,#9fd2f8);border-color:#6fb0e6}
-@media (max-width:760px){#desktop,#taskbar,#orb,#start,#windows,#status,#clockfly{display:none!important}#phone{display:flex}}
-body.force-phone #desktop,body.force-phone #taskbar,body.force-phone #orb,body.force-phone #start,body.force-phone #windows,body.force-phone #status,body.force-phone #clockfly{display:none!important}
-body.force-phone #phone{display:flex}
+/* Phone shell is chosen by the device's SHORT side + coarse pointer,
+   not width alone: an iPhone rotated to landscape is ~844px wide and
+   used to cross the 760px line into the cut-off Win7 desktop, hiding
+   the open phone app until rotation back (Andrew Dec 28 2026). */
+@media (max-width:760px),(pointer:coarse) and (max-height:500px){#desktop,#taskbar,#orb,#start,#windows,#status,#clockfly{display:none!important}#phone{display:flex}}
+body.force-phone #desktop,body.force-phone #taskbar,body.force-phone #orb,body.force-phone #start,body.force-phone #windows,body.force-phone #status,body.force-phone #clockfly,
+body.phone-device:not(.force-desktop) #desktop,body.phone-device:not(.force-desktop) #taskbar,body.phone-device:not(.force-desktop) #orb,body.phone-device:not(.force-desktop) #start,body.phone-device:not(.force-desktop) #windows,body.phone-device:not(.force-desktop) #status,body.phone-device:not(.force-desktop) #clockfly{display:none!important}
+body.force-phone #phone,body.phone-device:not(.force-desktop) #phone{display:flex}
 body.force-desktop #phone{display:none!important}
+/* Phone landscape = the same phone shell, tablet-like: 8-wide grid
+   (24/page = 3 compact rows), centered dock, compact search/nav.
+   Open .pinst app elements are never moved or recreated on rotate,
+   so the foreground app and its iframe state survive both ways. */
+@media (orientation:landscape) and (max-height:500px){
+#phone::before{height:18px}
+#phone .psearch{margin:8px calc(env(safe-area-inset-right,0px) + 70px) 2px calc(env(safe-area-inset-left,0px) + 14px);width:auto;padding:7px 14px}
+#phone-awake{top:6px;right:calc(env(safe-area-inset-right,0px) + 12px);width:40px;height:40px}
+.ppage{grid-template-columns:repeat(8,1fr);gap:1px 2px;padding:4px calc(env(safe-area-inset-right,0px) + 18px) 2px calc(env(safe-area-inset-left,0px) + 18px)}
+.papp{min-height:56px;padding:2px 0}
+.papp .ic{width:40px;height:40px;border-radius:11px;font-size:23px}
+.papp .lb{font-size:10px;margin-top:2px}
+#pdots{padding:1px}
+#pdock{width:min(540px,72vw);margin:1px auto 4px;padding:3px 4px 1px}
+#pdock .papp{min-height:50px}
+#pnav{gap:128px;padding:2px 0 max(calc(env(safe-area-inset-bottom,0px) - 24px),2px)}
+#pnav button{min-height:42px;font-size:27px}
+.pinst{inset:0 0 48px 0}
+#psheet{padding:10px calc(env(safe-area-inset-right,0px) + 18px) 10px calc(env(safe-area-inset-left,0px) + 18px)}
+}
 .pinst{position:absolute;inset:0 0 68px 0;z-index:30;background:#fff;transform-origin:50% 92%;
 transition:transform .28s cubic-bezier(.22,.9,.3,1),opacity .24s ease,border-radius .28s ease}
 .pinst{overflow:hidden}.pinst iframe{width:100%;max-width:100%;height:100%;border:0;display:block}
@@ -425,6 +450,10 @@ const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 if(params.get('mode')==='phone')document.body.classList.add('force-phone');
 if(params.get('mode')==='desktop')document.body.classList.add('force-desktop');
+/* A phone is a phone in both orientations: the physical screen's short
+   side (<=500 CSS px) + touch identifies it regardless of rotation or
+   pointer-media quirks. Desktop monitors never qualify. */
+if(navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=500)document.body.classList.add('phone-device');
 let services=[],state={pins:[],usage:{},recent:[],positions:{},geometry:{},order:[]},opened=new Set(),query='',semantic={},semFor='',page=0,startView='pinned';
 const byId=id=>services.find(s=>s.id===id)||(id==='__taskmgr'?{id:'__taskmgr',name:'Task Manager',icon:'📊'}:undefined);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -441,7 +470,9 @@ inst.el.classList.remove('hidden','closing','minimizing');inst.el.style.zIndex=+
 renderTaskbar()}
 function touchMRU(id){mru=[id,...mru.filter(x=>x!==id)]}
 const NO_EMBED=new Set(['printer']);
-function isPhone(){return document.body.classList.contains('force-phone')||innerWidth<=760}
+function isPhone(){if(document.body.classList.contains('force-desktop'))return false;
+if(document.body.classList.contains('force-phone')||document.body.classList.contains('phone-device'))return true;
+return innerWidth<=760||(matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<=500)}
 function launch(s){if(!s)return;api('launch',{id:s.id});closeStart();closeSheet();
 if(NO_EMBED.has(s.id)){window.open(s.url,'_blank');return}
 openInstance(s)}
@@ -1348,7 +1379,15 @@ if(wakeLock){await wakeLock.release();wakeLock=null;$('phone-awake').classList.r
 else{wakeLock=await navigator.wakeLock.request('screen');$('phone-awake').classList.add('on');$('phone-awake').setAttribute('aria-pressed','true');
 wakeLock.addEventListener('release',()=>{wakeLock=null;$('phone-awake').classList.remove('on');$('phone-awake').setAttribute('aria-pressed','false')})}
 }catch(e){alert('Awake (wake lock) is not available in this browser.')}};
-addEventListener('resize',()=>renderDesktop());
+/* Rotation/resize: re-render only the home grid + dock (page dots and
+   transform follow the new width). Instance elements/iframes are left
+   exactly where they are, so an open app stays open across rotation. */
+function onViewportChange(){renderDesktop();if(isPhone())renderPhone();
+let dc=$('dragclone');if(dc)dc.remove();
+if(gst){clearTimeout(gst.timer);clearTimeout(gst.edgeTimer);gst=null}
+document.querySelectorAll('.papp.dragsrc,.papp.pressing').forEach(x=>x.classList.remove('dragsrc','pressing'))}
+addEventListener('resize',onViewportChange);
+addEventListener('orientationchange',()=>setTimeout(onViewportChange,50));
 try{let c=JSON.parse(localStorage.getItem('aero-cache')||'null');
 if(c&&c.services&&c.services.length){services=c.services;state={...state,...c.state};renderAll()}
 else{let st=$('status');st.textContent='Loading services…';st.style.display='block'}}catch(e){}
