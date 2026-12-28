@@ -712,6 +712,19 @@
       "port": 8494,
       "start": "On the NUC: sudo rc-service vm-stream restart; the VM itself runs on FREEHPGAMER",
       "type": "VM"
+    },
+    {
+      "desc": "Remote phone-sized browser for Nathan car shopping \u2014 Marketplace as-is, Awake keeps screen on, back restores scroll",
+      "health": "http://127.0.0.1:8145/healthz",
+      "host": "nuc",
+      "icon": "\ud83d\ude97",
+      "id": "nathan-car-browser",
+      "keywords": "nathan cars facebook marketplace vehicles browser shopping used cars awake",
+      "name": "Nathan Car Browser",
+      "origin": "NUC",
+      "port": 8533,
+      "start": "On the NUC: sudo rc-service nathan-car-browser restart",
+      "type": "Tools"
     }
   ]
 }
