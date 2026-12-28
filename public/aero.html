@@ -69,7 +69,8 @@ box-shadow:0 6px 20px rgba(4,32,72,.55),inset 0 1px 0 #fff;z-index:2}
 #start .right button:hover{background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(170,220,255,.3));border-color:rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
 #start h4{margin:5px 5px 7px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:#5b7a96;font-weight:600}
 .srow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:1px solid transparent;padding:5px 8px;border-radius:4px;font-size:13px;color:#12334f}
-.srow:hover,.srow.sel{background:linear-gradient(180deg,#e3f3ff,#b7ddfb);border-color:#8fc3ee;box-shadow:inset 0 1px 0 #fff}
+@media (hover:hover){.srow:hover{background:linear-gradient(180deg,#e3f3ff,#b7ddfb);border-color:#8fc3ee;box-shadow:inset 0 1px 0 #fff}}
+.srow.sel{background:linear-gradient(180deg,#e3f3ff,#b7ddfb);border-color:#8fc3ee;box-shadow:inset 0 1px 0 #fff}
 .srow .ic{font-size:30px;line-height:1;width:36px;height:36px;flex:0 0 36px;display:flex;align-items:center;justify-content:center}.srow small{display:block;color:#5b7a96;font-size:11px}
 .srow .badge{margin-left:auto;font-size:10px;background:#2a7fd4;color:#fff;border-radius:8px;padding:2px 7px}
 #searchbar{padding:9px 10px 11px}
@@ -176,7 +177,11 @@ border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -6px 24px rgba(4,32,72,.
 #psheet{position:absolute;inset:0;background:rgba(240,248,255,.97);z-index:40;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px}
 #psheet.open{display:flex}
 #pq{width:100%;padding:12px 16px;border-radius:24px;border:1px solid #a9cbe8;font-size:16px;outline:none}
-#presults{overflow:auto;margin-top:10px}
+#presults{overflow:auto;margin-top:10px;flex:1;-webkit-overflow-scrolling:touch}
+/* Phone result rows: light border each (Andrew Dec 27 2026) so tap
+   targets read clearly; highlight is .pressing only, killed by scroll. */
+#presults .srow{background:rgba(255,255,255,.72);border:1px solid rgba(90,140,190,.45);border-radius:12px;padding:11px 12px;margin:0 0 8px;font-size:15px;-webkit-tap-highlight-color:transparent}
+#presults .srow.pressing{background:linear-gradient(180deg,#cfeaff,#9fd2f8);border-color:#6fb0e6}
 @media (max-width:760px){#desktop,#taskbar,#orb,#start,#windows,#status{display:none!important}#phone{display:flex}}
 body.force-phone #desktop,body.force-phone #taskbar,body.force-phone #orb,body.force-phone #start,body.force-phone #windows,body.force-phone #status{display:none!important}
 body.force-phone #phone{display:flex}
@@ -277,7 +282,10 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 #start .left{background:linear-gradient(180deg,rgba(16,40,68,.94),rgba(10,30,54,.92));border-color:rgba(150,205,245,.35);box-shadow:inset 0 1px 0 rgba(200,235,255,.18)}
 #start h4{color:#93b8d6}
 .srow{color:#e2f1fd}.srow small{color:#93b8d6}
-.srow:hover,.srow.sel{background:linear-gradient(180deg,rgba(70,140,210,.55),rgba(34,92,155,.55));border-color:rgba(150,210,255,.7);box-shadow:inset 0 1px 0 rgba(220,245,255,.35)}
+@media (hover:hover){.srow:hover{background:linear-gradient(180deg,rgba(70,140,210,.55),rgba(34,92,155,.55));border-color:rgba(150,210,255,.7);box-shadow:inset 0 1px 0 rgba(220,245,255,.35)}}
+.srow.sel{background:linear-gradient(180deg,rgba(70,140,210,.55),rgba(34,92,155,.55));border-color:rgba(150,210,255,.7);box-shadow:inset 0 1px 0 rgba(220,245,255,.35)}
+#presults .srow{background:rgba(20,52,88,.55);border-color:rgba(150,210,255,.35)}
+#presults .srow.pressing{background:linear-gradient(180deg,rgba(70,140,210,.65),rgba(34,92,155,.65));border-color:rgba(170,220,255,.85)}
 #allprog{background:linear-gradient(180deg,rgba(30,70,115,.65),rgba(16,48,86,.75));border-top-color:rgba(130,190,235,.35);color:#e2f1fd}
 #allprog:hover{background:linear-gradient(180deg,rgba(60,125,195,.65),rgba(30,85,145,.65))}
 #allprog .arr{color:#a8d2f2}
@@ -347,7 +355,7 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 <div id="pdock" class="glass"></div>
 <button id="phone-awake" aria-label="Awake: keep screen on" title="Awake: keep screen on" aria-pressed="false"><span class="em">☀</span></button>
 <div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-home" aria-label="Home">○</button></div>
-<div id="psheet"><input id="pq" placeholder="Search services" autocomplete="off"><div id="presults"></div></div>
+<div id="psheet"><input id="pq" type="search" enterkeyhint="search" placeholder="Search services" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="presults"></div></div>
 </div>
 
 <script>
@@ -507,14 +515,29 @@ function tok(q,w){if(!q||!w)return 0;if(w===q)return 100;if(w.startsWith(q))retu
 if(w.includes(q))return 84;let sq=squeeze(q),sw=squeeze(w);
 if(sw===sq)return 82;if(sw.startsWith(sq))return 79;if(sw.includes(sq))return 72;
 if(q.length>=3&&subseq(q,w))return 56;return 0}
-function score(s,q){let tot=0;for(let qw of words(q)){let best=0;
-for(let [t,wt] of [[s.name,3],[s.keywords,1.6],[s.desc,1.4],[s.type,1.2],[s.origin,1]])
-for(let w of words(t))best=Math.max(best,tok(qw,w)*wt);
+/* Relevance tiers (Andrew Dec 27 2026): exact/prefix name beats name
+   contains, which beats keywords, then description, then loose fuzzy
+   subsequence at the very bottom. Usage is a small tiebreak inside a
+   tier, never enough to jump one. Semantic (AI) matches are capped in
+   results() so they cannot outrank a real name hit. */
+function fieldScore(qw,t,exact,prefix,contains,fuzzy){let best=0;
+for(let w of words(t)){let v=tok(qw,w);if(!v)continue;
+let tier=v>=100?exact:v>=92?prefix:v>=72?contains:fuzzy;
+best=Math.max(best,tier+(v%10)/10)}return best}
+function score(s,q){let tot=0;for(let qw of words(q)){let best=Math.max(
+fieldScore(qw,s.name,100,92,84,38),
+fieldScore(qw,s.keywords,72,66,58,24),
+fieldScore(qw,s.desc,52,47,41,16),
+fieldScore(qw,s.type,44,40,35,12),
+fieldScore(qw,s.origin,30,27,23,8));
 if(!best)return 0;tot+=best}
-if(s.name.toLowerCase().includes(q))tot+=120;return tot}
+let n=s.name.toLowerCase();
+if(n===q)tot+=500;else if(n.startsWith(q))tot+=400;
+else if(n.includes(' '+q))tot+=300;else if(n.includes(q))tot+=60;
+tot+=Math.min(18,Math.log2(1+(state.usage[s.id]||0))*5);return tot}
 function results(q){q=q.trim().toLowerCase();
 return services.map(s=>{let f=q?score(s,q):1,ai=(semFor===q&&semantic[s.id])||0;
-return{s,f,ai,aiOnly:!!(q&&!f&&ai),sc:q?f+ai*300:1}})
+return{s,f,ai,aiOnly:!!(q&&!f&&ai),sc:q?f+(f?ai*15:ai*28):1}})
 .filter(x=>x.f>0||x.ai>0).sort((a,b)=>q?b.sc-a.sc||a.s.name.localeCompare(b.s.name):a.s.name.localeCompare(b.s.name))}
 let semTimer=null,semSeq=0;
 function scheduleSemantic(q){clearTimeout(semTimer);if(q.trim().length<3){semantic={};semFor='';return}
@@ -781,15 +804,41 @@ $('pdock').addEventListener('touchstart',e=>{let b=gApp(e);
 dockTimer=setTimeout(()=>{suppressClickUntil=Date.now()+600;setJiggle(true)},550)},{passive:true});
 ['touchend','touchmove','touchcancel'].forEach(ev=>
 $('pdock').addEventListener(ev,()=>clearTimeout(dockTimer),{passive:true}));
-function closeSheet(){$('psheet').classList.remove('open')}
+function closeSheet(){$('psheet').classList.remove('open');$('pq').blur()}
 function openSheet(html){$('psheet').classList.add('open');if(html!==undefined)$('presults').innerHTML=html}
+function wireResultRows(){$('presults').querySelectorAll('.srow').forEach(b=>{
+b.onclick=()=>launch(byId(b.dataset.id));
+/* Press highlight only while finger is down and still: panning the
+   list or lifting anywhere clears it (no sticky hover on touch). */
+b.addEventListener('pointerdown',()=>b.classList.add('pressing'));
+['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>
+b.addEventListener(ev,()=>b.classList.remove('pressing')))})}
 function renderPhoneResults(){if(!$('psheet').classList.contains('open')||!$('pq').value.trim())return;
 let r=results($('pq').value);
 $('presults').innerHTML=r.length?r.map(x=>srow(x)).join(''):'<p>No matches.</p>';
-$('presults').querySelectorAll('.srow').forEach(b=>b.onclick=()=>launch(byId(b.dataset.id)))}
-$('psearchbtn').onclick=()=>{openSheet('');setTimeout(()=>$('pq').focus(),40)};
-$('pq').addEventListener('input',e=>{scheduleSemantic(e.target.value);renderPhoneResults()});
-$('pq').addEventListener('keydown',e=>{if(e.key==='Enter'){let r=results($('pq').value);if(r.length)launch(r[0].s)}});
+wireResultRows()}
+/* One tap = keyboard (Andrew Dec 27 2026): iOS only raises the keyboard
+   when focus() runs synchronously inside the tap handler — the old
+   setTimeout(40) focus opened the sheet but left the keyboard down. */
+$('psearchbtn').onclick=()=>{openSheet($('pq').value.trim()?undefined:'');
+if($('pq').value.trim())renderPhoneResults();$('pq').focus()};
+$('pq').addEventListener('input',e=>{scheduleSemantic(e.target.value);
+if(e.target.value.trim())renderPhoneResults();else $('presults').innerHTML=''});
+/* Keyboard Search key collapses the keyboard so results get the full
+   screen; it does not launch anything. */
+$('pq').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('pq').blur()}});
+$('presults').addEventListener('scroll',()=>
+document.querySelectorAll('#presults .srow.pressing').forEach(b=>b.classList.remove('pressing')),{passive:true});
+/* Tap the dimmed center/background to dismiss (iOS Spotlight style);
+   taps on a result row, recents card, or the search field stay. A pan
+   (scrolling results) never dismisses: down/up must be near-stationary. */
+let sheetTap=null;
+$('psheet').addEventListener('pointerdown',e=>{sheetTap={x:e.clientX,y:e.clientY}});
+$('psheet').addEventListener('pointerup',e=>{if(!sheetTap)return;
+let moved=Math.hypot(e.clientX-sheetTap.x,e.clientY-sheetTap.y);sheetTap=null;
+if(moved>12)return;
+if(e.target.closest('.srow,.rcard,#pq,button'))return;
+closeSheet()});
 function clearNavPressed(){document.querySelectorAll('#pnav button.pressed').forEach(b=>b.classList.remove('pressed'))}
 document.querySelectorAll('#pnav button').forEach(b=>{let t,safety;b.addEventListener('pointerdown',()=>{clearTimeout(t);clearTimeout(safety);b.classList.add('pressed');safety=setTimeout(()=>b.classList.remove('pressed'),700)});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{clearTimeout(safety);t=setTimeout(()=>b.classList.remove('pressed'),180)}))});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearNavPressed()});
