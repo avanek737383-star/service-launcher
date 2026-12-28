@@ -307,7 +307,7 @@ print('porch camera card ok')
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.31"
+assert open("VERSION").read().strip()=="1.1.32"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
@@ -696,6 +696,9 @@ print("aero live-drag + jiggle ok")
 # on :8530, Valhalla routing on Dan.
 _vm = next(s for s in r['services'] if s['id'] == 'vanek-maps')
 assert _vm['name'] == 'VanEk Maps' and _vm['port'] == 8530 and _vm['host'] == 'nuc'
+# Health probes the NUC-local app port; 8530 is Tailscale Serve TLS,
+# not a loopback listener (read offline while live, Dec 27 2026).
+assert _vm['health'] == 'http://127.0.0.1:8141/api/meta'
 assert _vm['icon'] == '\U0001F5FA\ufe0f'
 print("vanek-maps #52 ok")
 

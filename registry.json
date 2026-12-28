@@ -608,7 +608,7 @@
     },
     {
       "desc": "Own-hardware directions \u2014 US + Canada, no telemetry, Jukebox built in",
-      "health": "http://127.0.0.1:8530/",
+      "health": "http://127.0.0.1:8141/api/meta",
       "host": "nuc",
       "icon": "\ud83d\uddfa\ufe0f",
       "id": "vanek-maps",
