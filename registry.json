@@ -516,6 +516,19 @@
       "type": "AI"
     },
     {
+      "desc": "Private score-video watcher \u2014 search, categories, seekable streaming from ONEFIVE+ONETB",
+      "health": "http://127.0.0.1:8142/healthz",
+      "host": "nuc",
+      "icon": "\ud83c\udfbc",
+      "id": "score-videos",
+      "keywords": "score videos watch sheet music score master jazz edm video player library stream private",
+      "name": "Score Videos",
+      "origin": "NUC",
+      "port": 8508,
+      "start": "On the NUC: sudo rc-service score-videos restart",
+      "type": "Fun"
+    },
+    {
       "desc": "FlightRadar alt",
       "health": "http://127.0.0.1:8100/",
       "host": "nuc",

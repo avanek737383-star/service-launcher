@@ -384,7 +384,7 @@ if(NO_EMBED.has(s.id)){window.open(s.url,'_blank');return}
 openInstance(s)}
 function openInstance(s){let inst=instances.get(s.id);
 if(!inst){let el=document.createElement('div');
-let frame='<iframe src="'+esc(s.url)+'" allow="autoplay; microphone; camera; fullscreen; clipboard-write" title="'+esc(s.name)+'"></iframe>';
+let frame='<iframe src="'+esc(s.url)+'" allow="autoplay; microphone; camera; fullscreen; clipboard-write; geolocation" title="'+esc(s.name)+'"></iframe>';
 el.dataset.id=s.id;
 if(isPhone()){el.className='pinst launching';el.innerHTML=frame;$('phone').appendChild(el);
 el.addEventListener('pointerdown',()=>{if(foreground!==s.id)bringToFront(s.id)},true)}
