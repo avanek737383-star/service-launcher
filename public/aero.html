@@ -49,6 +49,11 @@ background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));b
 #showdesk{width:15px;margin:0;border:0;border-left:1px solid rgba(255,255,255,.65);
 background:linear-gradient(90deg,rgba(200,235,255,.28),rgba(255,255,255,.5));box-shadow:inset 1px 0 0 rgba(10,50,100,.35)}
 #showdesk:hover{background:linear-gradient(90deg,rgba(220,245,255,.55),rgba(255,255,255,.8))}
+#showdesk[aria-pressed="true"]{background:linear-gradient(90deg,rgba(160,215,255,.75),rgba(255,255,255,.95));box-shadow:inset 2px 0 5px rgba(10,50,100,.45)}
+#tray{cursor:pointer;user-select:none}
+#tray:hover{background:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.16))}
+#tray.open{background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(190,228,255,.3));box-shadow:inset 1px 0 0 rgba(10,50,100,.3),inset 0 0 14px rgba(220,248,255,.65)}
+#tray:focus-visible{outline:1.5px solid #fff;outline-offset:-2px}
 /* ---------- Start menu (Win7) ---------- */
 #start{position:absolute;left:0;bottom:40px;width:min(620px,96vw);border-radius:9px;z-index:60;display:none;overflow:visible;
 background:linear-gradient(180deg,rgba(205,236,255,.5),rgba(120,190,240,.4) 40%,rgba(70,140,210,.48));
@@ -182,8 +187,8 @@ border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -6px 24px rgba(4,32,72,.
    targets read clearly; highlight is .pressing only, killed by scroll. */
 #presults .srow{background:rgba(255,255,255,.72);border:1px solid rgba(90,140,190,.45);border-radius:12px;padding:11px 12px;margin:0 0 8px;font-size:15px;-webkit-tap-highlight-color:transparent}
 #presults .srow.pressing{background:linear-gradient(180deg,#cfeaff,#9fd2f8);border-color:#6fb0e6}
-@media (max-width:760px){#desktop,#taskbar,#orb,#start,#windows,#status{display:none!important}#phone{display:flex}}
-body.force-phone #desktop,body.force-phone #taskbar,body.force-phone #orb,body.force-phone #start,body.force-phone #windows,body.force-phone #status{display:none!important}
+@media (max-width:760px){#desktop,#taskbar,#orb,#start,#windows,#status,#clockfly{display:none!important}#phone{display:flex}}
+body.force-phone #desktop,body.force-phone #taskbar,body.force-phone #orb,body.force-phone #start,body.force-phone #windows,body.force-phone #status,body.force-phone #clockfly{display:none!important}
 body.force-phone #phone{display:flex}
 body.force-desktop #phone{display:none!important}
 .pinst{position:absolute;inset:0 0 68px 0;z-index:30;background:#fff;transform-origin:50% 92%;
@@ -253,12 +258,48 @@ background:linear-gradient(180deg,#f3b49a,#e8835f 42%,#d8542e 55%,#c7431f);text-
 #peek .hint{font-size:10.5px;color:#2a5a86;text-align:center;padding-top:5px;text-shadow:0 0 7px rgba(255,255,255,.95)}
 /* Peek: hovered window stays live/solid, every other window becomes a
    transparent outline so the desktop shows through (Win7 Aero Peek). */
-body.peeking .win{pointer-events:none}
-.win.peek-ghost{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(20,60,105,.35)}
-.win.peek-ghost iframe,.win.peek-ghost .tm,.win.peek-ghost .procinfo,.win.peek-ghost .winload,.win.peek-ghost .rz{opacity:0!important}
+body.peeking .win,body.desk-peeking .win{pointer-events:none}
+.win.peek-ghost,.win.desk-ghost{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(20,60,105,.35)}
+.win.peek-ghost iframe,.win.peek-ghost .tm,.win.peek-ghost .procinfo,.win.peek-ghost .winload,.win.peek-ghost .rz,.win.desk-ghost iframe,.win.desk-ghost .tm,.win.desk-ghost .procinfo,.win.desk-ghost .winload,.win.desk-ghost .rz{opacity:0!important}
 /* Ghost = pure glass outline (Win7): no title, icon, or caption buttons. */
-.win.peek-ghost .bar{opacity:0!important}
+.win.peek-ghost .bar,.win.desk-ghost .bar{opacity:0!important}
 .win.peek-target{visibility:visible!important;pointer-events:none}
+/* Show-desktop hover peek while already minimized: outlines only, the
+   windows stay minimized underneath (visibility override, .hidden kept). */
+.win.desk-ghost{visibility:visible!important;pointer-events:none}
+
+/* ---------- clock flyout (Win7 calendar + analog clock, Andrew Dec 27 2026) ---------- */
+#clockfly{position:absolute;right:8px;bottom:48px;z-index:72;width:min(362px,calc(100vw - 16px));display:none;border-radius:9px;padding:8px;
+background:linear-gradient(180deg,rgba(225,244,255,.62),rgba(150,205,245,.48) 48%,rgba(110,175,230,.52));
+backdrop-filter:blur(16px) saturate(1.65);-webkit-backdrop-filter:blur(16px) saturate(1.65);
+border:1px solid rgba(255,255,255,.85);box-shadow:0 18px 50px rgba(4,32,72,.6),inset 0 1px 0 rgba(255,255,255,.9)}
+#clockfly.open{display:block}
+#clockfly .cf-panel{display:flex;gap:14px;background:linear-gradient(180deg,#fdfefe,#eef6fd);border:1px solid rgba(20,60,105,.45);border-radius:5px;padding:12px 14px;box-shadow:inset 0 1px 0 #fff}
+.cf-cal{flex:1;min-width:0}
+.cf-head{display:flex;align-items:center;gap:4px;margin-bottom:5px}
+#cf-title{flex:1;text-align:center;font-size:14px;color:#0b2a44;background:none;border:0;padding:2px;cursor:pointer}
+#cf-title:hover{text-decoration:underline}
+.cf-nav{width:24px;height:24px;flex:0 0 24px;border-radius:50%;border:1px solid rgba(20,60,105,.35);background:linear-gradient(180deg,#fff,#dceefc);color:#1c5d99;font-size:10px;display:grid;place-items:center;padding:0}
+.cf-nav:hover{background:linear-gradient(180deg,#eaf6ff,#a5d8fa);box-shadow:0 0 9px rgba(140,215,255,.9)}
+.cf-dow,#cf-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.cf-dow span{font-size:11px;color:#3d6488;padding:2px 0 4px;border-bottom:1px solid #c8ddef}
+#cf-grid button{background:none;border:1px solid transparent;border-radius:3px;font-size:12.5px;padding:4px 0;color:#12334f;font-variant-numeric:tabular-nums}
+#cf-grid button.off{color:#9db8cc}
+#cf-grid button:hover{background:#dceefc;border-color:#9fc6e8}
+#cf-grid button.today{border-color:#2a7fd4;background:linear-gradient(180deg,#eaf6ff,#cfeaff);font-weight:700}
+#cf-grid button.sel{background:linear-gradient(180deg,#bfe2fb,#8fc6f2);border-color:#2a7fd4}
+.cf-clock{width:120px;flex:0 0 120px;text-align:center}
+#cf-analog{width:106px;height:106px;display:block;margin:0 auto}
+#cf-analog .face{fill:#fdfefe;stroke:rgba(20,60,105,.55);stroke-width:1.6}
+#cf-analog .tick{stroke:#3d6488;stroke-width:1.4}
+#cf-analog .tick.major{stroke:#12334f;stroke-width:2.6}
+#cf-analog .hand{stroke:#12334f;stroke-linecap:round}
+#cf-analog .hh{stroke-width:4.4}#cf-analog .mh{stroke-width:3}
+#cf-analog .sh{stroke:#c7431f;stroke-width:1.3}
+#cf-analog .pin{fill:#12334f}
+#cf-digital{font-size:17.5px;letter-spacing:-.01em;font-weight:600;color:#0b2a44;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#cf-date{font-size:11.5px;color:#3d6488;margin-top:2px;line-height:1.35}
+#cf-tz{font-size:10.5px;color:#6d8aa5;margin-top:5px;line-height:1.35}
 
 /* ---------- top frost + auto light/dark (Andrew Dec 27 2026) ---------- */
 /* Phone top margin only: wallpaper bleeds through a frosted strip that
@@ -330,13 +371,28 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 .rcard small{color:#93b8d6}
 .rcard .kill{background:rgba(90,30,30,.85);border-color:rgba(230,150,150,.6);color:#ffc9c9}
 .pinst{background:#0b1c30}
+#clockfly{background:linear-gradient(180deg,rgba(60,115,175,.6),rgba(28,72,124,.5) 48%,rgba(16,52,96,.55));border-color:rgba(190,228,255,.6)}
+#clockfly .cf-panel{background:linear-gradient(180deg,rgba(16,40,68,.96),rgba(10,30,54,.94));border-color:rgba(150,205,245,.35);box-shadow:inset 0 1px 0 rgba(200,235,255,.18)}
+#cf-title{color:#eaf6ff}
+.cf-nav{background:linear-gradient(180deg,#1d4266,#102c4a);border-color:rgba(150,210,255,.55);color:#a8d2f2}
+.cf-nav:hover{background:linear-gradient(180deg,#2a5a8c,#16395c)}
+.cf-dow span{color:#93b8d6;border-bottom-color:rgba(130,190,235,.3)}
+#cf-grid button{color:#dceefc}
+#cf-grid button.off{color:#5f7f9c}
+#cf-grid button:hover{background:rgba(70,140,210,.4);border-color:rgba(150,210,255,.6)}
+#cf-grid button.today{border-color:#6fc0ff;background:linear-gradient(180deg,rgba(70,140,210,.55),rgba(34,92,155,.55));color:#fff}
+#cf-grid button.sel{background:linear-gradient(180deg,rgba(90,165,230,.7),rgba(45,110,180,.7));border-color:#6fc0ff;color:#fff}
+#cf-analog .face{fill:#0a2138;stroke:rgba(150,210,255,.55)}
+#cf-analog .tick{stroke:#6d9cc4}#cf-analog .tick.major{stroke:#dceefc}
+#cf-analog .hand{stroke:#eaf6ff}#cf-analog .sh{stroke:#ff8a66}#cf-analog .pin{fill:#eaf6ff}
+#cf-digital{color:#eaf6ff}#cf-date{color:#a8d2f2}#cf-tz{color:#7fa8c9}
 }
 </style></head><body>
 <div id="status"></div>
 <div id="desktop"></div><div id="windows"></div>
 <button id="orb" aria-label="Start" title="Start"><img src="orb.png" alt="" aria-hidden="true" draggable="false"></button>
 <div id="taskbar"><span id="pins" style="display:flex;gap:6px"></span>
-<div id="tray"><div id="clock"></div><div class="d" id="date"></div></div><button id="showdesk" title="Show desktop (minimize all — apps keep running)" aria-label="Show desktop"></button></div>
+<div id="tray" role="button" tabindex="0" title="Calendar and clock" aria-label="Calendar and clock" aria-haspopup="dialog" aria-expanded="false"><div id="clock"></div><div class="d" id="date"></div></div><button id="showdesk" title="Show desktop — hover to peek, click to minimize all, click again to restore" aria-label="Show desktop" aria-pressed="false"></button></div>
 <div id="start"><div id="usertile" title="Andrew"><span class="em">🧑‍💻</span></div><div class="cols">
 <div class="left"><div id="startlist"></div><button id="allprog">All Services<span class="arr">▶</span></button></div>
 <div class="right">
@@ -347,6 +403,12 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 </div></div>
 <div id="searchbar"><input id="q" placeholder="Search programs and files" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false"></div></div>
 <div id="ctx"></div><div id="peek" role="button" aria-label="Window preview"></div><div id="dragshield"></div>
+<div id="clockfly" role="dialog" aria-label="Calendar and clock"><div class="cf-panel">
+<div class="cf-cal"><div class="cf-head"><button class="cf-nav" id="cf-prev" aria-label="Previous month" title="Previous month">&#9664;</button><button id="cf-title" title="Back to current month"></button><button class="cf-nav" id="cf-next" aria-label="Next month" title="Next month">&#9654;</button></div>
+<div class="cf-dow"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div><div id="cf-grid"></div></div>
+<div class="cf-clock"><svg id="cf-analog" viewBox="0 0 100 100" aria-hidden="true"><circle class="face" cx="50" cy="50" r="47"/><g id="cf-ticks"></g><g id="cf-hh"><line class="hand hh" x1="50" y1="55" x2="50" y2="27"/></g><g id="cf-mh"><line class="hand mh" x1="50" y1="56" x2="50" y2="16"/></g><g id="cf-sh"><line class="hand sh" x1="50" y1="60" x2="50" y2="13"/></g><circle class="pin" cx="50" cy="50" r="3"/></svg>
+<div id="cf-digital"></div><div id="cf-date"></div><div id="cf-tz"></div></div>
+</div></div>
 
 <div id="phone">
 <button class="psearch" id="psearchbtn"><span class="em">🔍</span>&nbsp; Search services</button>
@@ -373,6 +435,7 @@ const instances=new Map();let zTop=20,foreground=null;let mru=[];
    raise goes through here so foreground, MRU, z-index and the taskbar
    can never disagree. */
 function bringToFront(id){let inst=instances.get(id);if(!inst)return;
+clearShowDeskRestore();
 foreground=id;touchMRU(id);
 inst.el.classList.remove('hidden','closing');inst.el.style.zIndex=++zTop;
 renderTaskbar()}
@@ -382,7 +445,7 @@ function isPhone(){return document.body.classList.contains('force-phone')||inner
 function launch(s){if(!s)return;api('launch',{id:s.id});closeStart();closeSheet();
 if(NO_EMBED.has(s.id)){window.open(s.url,'_blank');return}
 openInstance(s)}
-function openInstance(s){let inst=instances.get(s.id);
+function openInstance(s){clearShowDeskRestore();let inst=instances.get(s.id);
 if(!inst){let el=document.createElement('div');
 let frame='<iframe src="'+esc(s.url)+'" allow="autoplay; microphone; camera; fullscreen; clipboard-write; geolocation" title="'+esc(s.name)+'"></iframe>';
 el.dataset.id=s.id;
@@ -422,6 +485,7 @@ else if(wasHidden){inst.el.classList.add('restoring');
 requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('restoring')))}
 renderTaskbar()}
 function closeInstance(id){let inst=instances.get(id);if(!inst)return;
+dropFromShowDeskRestore(id);
 if(peekId===id)hidePeek();
 if(inst.timer){clearInterval(inst.timer);inst.timer=null}
 if(id==='__taskmgr'){clearInterval(tmTimer);tmTimer=null}
@@ -429,6 +493,7 @@ instances.delete(id);mru=mru.filter(x=>x!==id);if(foreground===id)foreground=mru
 if(isPhone()&&!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
 setTimeout(()=>inst.el.remove(),270)}else inst.el.remove()}
 function minimizeInstance(id){let inst=instances.get(id);if(!inst)return;
+dropFromShowDeskRestore(id);
 if(foreground===id)foreground=null;
 if(isPhone()){if(!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
 setTimeout(()=>{inst.el.classList.remove('closing');inst.el.classList.add('hidden')},270)}
@@ -446,7 +511,7 @@ el.classList.add('max');el.style.left='0px';el.style.top='0px';
 el.style.width='100%';el.style.height='100%';
 btn.textContent='❐';btn.title='Restore Down';btn.dataset.tip='Restore Down';btn.setAttribute('aria-label','Restore Down')}
 foreground=id;el.classList.remove('hidden');el.style.zIndex=++zTop;renderTaskbar()}
-function backgroundAll(){let ids=[...instances.keys()];foreground=null;
+function backgroundAll(){clearShowDeskRestore();let ids=[...instances.keys()];foreground=null;
 ids.forEach(id=>{let inst=instances.get(id);
 if(isPhone()){if(!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
 setTimeout(()=>{inst.el.classList.remove('closing');inst.el.classList.add('hidden')},270)}}
@@ -593,7 +658,7 @@ $('pins').innerHTML=ids.map(id=>{let s=(instances.get(id)||{}).s||byId(id);if(!s
 /* Open apps get the Win7 hover preview instead of a native tooltip. */
 return`<button class="tbtn ${instances.has(id)?'opened':''} ${foreground===id?'active':''}" data-id="${id}" ${instances.has(id)?'':`title="${esc(s.name)}"`}><span class="em">${esc(s.icon||'🧩')}</span><span class="run"></span></button>`}).join('');
 document.querySelectorAll('.tbtn').forEach(b=>{let s=(instances.get(b.dataset.id)||{}).s||byId(b.dataset.id);
-b.onclick=()=>{hidePeek();if(s.id==='__taskmgr'){if(foreground===s.id)minimizeInstance(s.id);else openTaskManager()}else if(foreground===s.id&&instances.has(s.id)&&!isPhone())minimizeInstance(s.id);else if(instances.has(s.id))openInstance(s);else launch(s)};
+b.onclick=()=>{hidePeek();closeClockFlyout();if(s.id==='__taskmgr'){if(foreground===s.id)minimizeInstance(s.id);else openTaskManager()}else if(foreground===s.id&&instances.has(s.id)&&!isPhone())minimizeInstance(s.id);else if(instances.has(s.id))openInstance(s);else launch(s)};
 b.oncontextmenu=e=>{e.preventDefault();hidePeek();if(s.id==='__taskmgr'){let c=$('ctx');c.innerHTML='<button data-a="open">Task Manager</button><button data-a="close">Close window</button>';c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-210)+'px';c.style.top=Math.max(4,innerHeight-84)+'px';c.querySelectorAll('button').forEach(x=>x.onclick=()=>{c.style.display='none';x.dataset.a==='open'?openTaskManager():closeInstance(s.id)})}else if(instances.has(s.id)&&!byId(s.id)){let c=$('ctx');c.innerHTML='<button data-a="close">Close window</button>';c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-210)+'px';c.style.top=Math.max(4,innerHeight-84)+'px';c.querySelector('button').onclick=()=>{c.style.display='none';closeInstance(s.id)}}else showCtx(e.clientX,e.clientY-10,s)};
 /* Win7 hover preview: only for open apps (incl. minimized). */
 b.addEventListener('mouseenter',()=>{if(instances.has(s.id)&&!isPhone())schedulePeek(s.id,b)});
@@ -622,7 +687,7 @@ el.querySelectorAll('.srow').forEach(b=>{let s=byId(b.dataset.id);
 b.onclick=()=>{if(foreground===s.id&&instances.has(s.id)&&!isPhone())minimizeInstance(s.id);else launch(s)};b.oncontextmenu=e=>{e.preventDefault();showCtx(e.clientX,e.clientY,s)}});
 }
 function closeStart(){$('start').classList.remove('open');$('orb').classList.remove('open')}
-$('orb').onclick=e=>{e.stopPropagation();let st=$('start');st.classList.toggle('open');
+$('orb').onclick=e=>{e.stopPropagation();closeClockFlyout();let st=$('start');st.classList.toggle('open');
 $('orb').classList.toggle('open',st.classList.contains('open'));
 if(st.classList.contains('open')){renderStart();setTimeout(()=>$('q').focus(),30)}};
 $('q').addEventListener('input',e=>{query=e.target.value;scheduleSemantic(query);renderStart()});
@@ -631,6 +696,7 @@ if(e.key==='Escape'){closeStart()}});
 document.addEventListener('click',e=>{if(e.target.id==='desktop')document.querySelectorAll('.dicon.sel').forEach(x=>x.classList.remove('sel'))});
 document.addEventListener('pointerdown',e=>{
 if(!$('start').contains(e.target)&&!$('orb').contains(e.target))closeStart();
+if(!$('clockfly').contains(e.target)&&!$('tray').contains(e.target))closeClockFlyout();
 if(!$('ctx').contains(e.target))$('ctx').style.display='none'},true);
 /* Clicks inside an app iframe never reach this document (Andrew Dec 27,
    Router + iframe focus curse): they would leave Start open, and a
@@ -641,7 +707,7 @@ if(!$('ctx').contains(e.target))$('ctx').style.display='none'},true);
 let lastActiveFrame=null;
 function frameOwner(fr){let el=fr&&fr.closest?fr.closest('.win,.pinst'):null;
 return el?el.dataset.id:null}
-function raiseFromIframe(fr){let id=frameOwner(fr);closeStart();$('ctx').style.display='none';
+function raiseFromIframe(fr){let id=frameOwner(fr);closeStart();closeClockFlyout();$('ctx').style.display='none';
 if(!id||!instances.has(id))return;
 let inst=instances.get(id);
 if(inst.el.classList.contains('hidden'))return;/* minimized: focus noise, not a click */
@@ -670,7 +736,7 @@ if(a&&a.tagName==='IFRAME'&&frameOwner(a)!==id){try{a.blur()}catch(_){}}
    A real click in that window still raises instantly via focusin. */
 pollSyncUntil=Date.now()+700;
 if(foreground!==id)bringToFront(id);else{let inst=instances.get(id);if(inst)inst.el.style.zIndex=++zTop}}
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeStart();closeSheet();$('ctx').style.display='none'}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeStart();closeSheet();closeClockFlyout();$('ctx').style.display='none'}});
 /* Cmd/Ctrl+W closes apps like a real desktop (Andrew Dec 27): foreground
    app first, then most-recently-used order, one per press; with nothing
    open the keystroke is left alone so the browser closes the tab.
@@ -684,7 +750,194 @@ function cmdW(e){if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='w'
 if(instances.size&&closeTopApp()){e.preventDefault();e.stopPropagation()}}}
 document.addEventListener('keydown',cmdW,true);
 function forwardCmdW(fr){try{let d=fr.contentDocument;if(d)d.addEventListener('keydown',cmdW,true)}catch(_){/* cross-origin: cannot forward */}}
-$('showdesk').onclick=()=>backgroundAll();
+/* ---------- Show desktop: hover peek + click minimize/restore ----------
+   Win7 behavior (Andrew Dec 27 2026): hovering the sliver peeks at the
+   desktop (every open window becomes a transparent glass outline),
+   unhovering puts everything back exactly as it was. Clicking minimizes
+   every visible window; clicking again restores exactly the set that
+   click minimized -- windows already minimized beforehand stay minimized.
+   Opening/restoring/closing a window by hand clears the restore set, so
+   the next click is a fresh minimize-all (like Win7). */
+let showDeskRestore=null,showDeskForeground=null,deskPeeking=false,deskPeekTimer=null;
+function showDeskPlan(visibleIds,restoreIds){
+if(restoreIds&&restoreIds.length)return{action:'restore',ids:restoreIds.slice()};
+if(visibleIds&&visibleIds.length)return{action:'minimize',ids:visibleIds.slice()};
+return{action:'none',ids:[]}}
+function visibleDesktopIds(){let ids=[];
+instances.forEach((inst,id)=>{if(!inst.el.classList.contains('hidden')&&!inst.el.classList.contains('minimizing')&&!inst.el.classList.contains('pinst'))ids.push(id)});
+return ids}
+function syncShowDeskBtn(){let b=$('showdesk');if(!b)return;let on=!!(showDeskRestore&&showDeskRestore.length);
+b.setAttribute('aria-pressed',on?'true':'false');
+b.title=on?'Restore windows — hover to peek at their outlines, click to bring them back'
+:'Show desktop — hover to peek, click to minimize all, click again to restore'}
+function clearShowDeskRestore(){if(showDeskRestore){showDeskRestore=null;showDeskForeground=null;syncShowDeskBtn()}}
+function dropFromShowDeskRestore(id){if(!showDeskRestore)return;
+showDeskRestore=showDeskRestore.filter(x=>x!==id);
+if(!showDeskRestore.length){showDeskRestore=null;showDeskForeground=null}
+syncShowDeskBtn()}
+function startDeskPeek(){if(isPhone()||deskPeeking)return;
+let ids=(showDeskRestore&&showDeskRestore.length)?showDeskRestore.filter(id=>instances.has(id)):visibleDesktopIds();
+if(!ids.length)return;
+deskPeeking=true;document.body.classList.add('desk-peeking');
+ids.forEach(id=>{let inst=instances.get(id);if(inst)inst.el.classList.add('desk-ghost')})}
+function endDeskPeek(){clearTimeout(deskPeekTimer);deskPeekTimer=null;
+if(!deskPeeking)return;deskPeeking=false;document.body.classList.remove('desk-peeking');
+instances.forEach(inst=>inst.el.classList.remove('desk-ghost'))}
+function scheduleDeskPeek(){clearTimeout(deskPeekTimer);
+deskPeekTimer=setTimeout(startDeskPeek,250)}
+function toggleShowDesktop(){endDeskPeek();hidePeek();closeClockFlyout();
+if(isPhone()){backgroundAll();return}
+let plan=showDeskPlan(visibleDesktopIds(),showDeskRestore);
+if(plan.action==='none')return;
+if(plan.action==='minimize'){
+showDeskRestore=plan.ids;showDeskForeground=foreground;foreground=null;
+plan.ids.forEach(id=>{let inst=instances.get(id);if(!inst)return;
+inst.el.classList.add('minimizing');
+setTimeout(()=>{inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)});
+renderTaskbar();syncShowDeskBtn();return}
+/* restore exactly the minimized set; z-order was never touched */
+let restored=[];
+plan.ids.forEach(id=>{let inst=instances.get(id);if(!inst)return;
+if(!inst.el.classList.contains('hidden'))return;
+inst.el.classList.remove('hidden');restored.push(id);
+inst.el.classList.add('restoring');
+requestAnimationFrame(()=>requestAnimationFrame(()=>inst.el.classList.remove('restoring')))});
+foreground=(showDeskForeground&&restored.includes(showDeskForeground))?showDeskForeground
+:(mru.find(id=>restored.includes(id))||null);
+if(foreground)touchMRU(foreground);
+showDeskRestore=null;showDeskForeground=null;
+renderTaskbar();syncShowDeskBtn()}
+$('showdesk').onclick=()=>toggleShowDesktop();
+$('showdesk').addEventListener('mouseenter',scheduleDeskPeek);
+$('showdesk').addEventListener('mouseleave',endDeskPeek);
+$('showdesk').addEventListener('focus',scheduleDeskPeek);
+$('showdesk').addEventListener('blur',endDeskPeek);
+
+/* ---------- Clock flyout (Win7 calendar + analog clock) ----------
+   Click the tray date/time to open, click it again / anywhere else
+   (desktop, windows, taskbar incl. orb and taskbar buttons) / Esc to
+   close. No date/time settings link (Andrew Dec 27 2026):
+   the timezone is automatic -- first open asks for location (macOS /
+   desktop prompt) and derives the zone from the coordinates; denied or
+   unavailable falls back to the system timezone silently. The choice is
+   remembered in localStorage so it never nags; later opens only refresh
+   silently when permission is already granted. */
+const systemTZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return'UTC'}})();
+let clockTZ={tz:systemTZ,source:'system'},clockLocAsked=false,clockLocating=false;
+let clockFlyOpen=false,calYear=null,calMonth=null,calSel=null,calTodayKey='';
+function isValidTZ(tz){try{new Intl.DateTimeFormat('en-US',{timeZone:tz});return true}catch(e){return false}}
+try{let saved=JSON.parse(localStorage.getItem('aero-clock-tz')||'null');
+if(saved&&saved.tz&&isValidTZ(saved.tz)){clockTZ={tz:saved.tz,source:saved.source||'location'};clockLocAsked=true}
+else if(saved&&saved.asked)clockLocAsked=true}catch(e){}
+/* Coarse coordinate -> IANA zone table (first match wins, specific boxes
+   first). No coordinates leave the machine. Borders are approximate --
+   the flyout always names the zone in use so it stays truthful. */
+const TZ_BOXES=[
+['Pacific/Honolulu',18,23,-161,-154],['America/Anchorage',51,72,-180,-129],
+['America/Puerto_Rico',17,19,-68,-65],['America/St_Johns',46,52,-60,-52],
+['America/Phoenix',31.3,37,-114.9,-109],['America/Tijuana',28,32.6,-117.2,-114.5],
+['America/Vancouver',49,60,-140,-122],['America/Edmonton',49,60,-122,-110],
+['America/Winnipeg',49,60,-110,-95],
+['America/Los_Angeles',32,49,-125,-114],['America/Denver',31,49,-114,-104],
+['America/Chicago',25,49,-104,-87],['America/Detroit',41.7,47.5,-87.5,-82.4],
+['America/New_York',24,47.5,-87,-66.8],
+['America/Toronto',49,56,-95,-71],['America/Halifax',43,52,-71,-59],
+['America/Cancun',18,22,-89,-86],['America/Mexico_City',14,29.5,-118,-86],
+['America/Argentina/Buenos_Aires',-55,-22,-74,-53],['America/Sao_Paulo',-34,-5,-58,-34],
+['Europe/Madrid',36,44,-10,4],['Europe/Paris',42,49.9,-5,6],
+['Europe/London',49.9,59,-8,1.8],['Europe/Berlin',47,55,6,15],
+['Europe/Rome',38,46.5,6,19],['Europe/Athens',35,42,19,30],
+['Europe/Istanbul',36,42,26,45],['Europe/Moscow',50,70,30,60],
+['Africa/Cairo',22,32,24,36],['Africa/Lagos',4,15,-8,15],
+['Africa/Johannesburg',-35,-22,16,33],
+['Asia/Dubai',22,27,51,57],['Asia/Karachi',23,37,61,70],
+['Asia/Dhaka',20,27,88,93],['Asia/Kolkata',6,36,70,90],
+['Asia/Bangkok',5,21,97,106],['Asia/Singapore',1,2,103,105],
+['Asia/Seoul',34,40,126,130],['Asia/Tokyo',30,46,129,146],
+['Asia/Shanghai',18,54,75,135],
+['Australia/Adelaide',-38,-26,129,141],['Australia/Brisbane',-28,-10,138,154],
+['Australia/Sydney',-39,-28,140,154],['Australia/Perth',-35,-13,112,130],
+['Pacific/Auckland',-47,-34,166,179]];
+function tzFromCoords(lat,lon){for(let b of TZ_BOXES){
+if(lat>=b[1]&&lat<=b[2]&&lon>=b[3]&&lon<=b[4])return b[0]}return null}
+let tzFmtCache={};
+function tzParts(tz,date){let f=tzFmtCache[tz];
+if(!f){f=new Intl.DateTimeFormat('en-US',{timeZone:tz,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23',weekday:'short'});tzFmtCache[tz]=f}
+let p={};f.formatToParts(date||new Date()).forEach(x=>p[x.type]=x.value);
+return{y:+p.year,mo:+p.month,d:+p.day,h:+p.hour%24,mi:+p.minute,s:+p.second,wd:p.weekday}}
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WEEKDAYS={Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday',Fri:'Friday',Sat:'Saturday'};
+function calCells(y,m){let first=new Date(Date.UTC(y,m,1)).getUTCDay();
+let dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+let prev=new Date(Date.UTC(y,m,0)).getUTCDate();let cells=[];
+for(let i=0;i<42;i++){let d=i-first+1;
+if(d<1)cells.push({d:prev+d,off:-1});
+else if(d>dim)cells.push({d:d-dim,off:1});
+else cells.push({d:d,off:0})}
+return cells}
+function saveClockTZ(){try{localStorage.setItem('aero-clock-tz',
+JSON.stringify({tz:clockTZ.tz,source:clockTZ.source,asked:true}))}catch(e){}}
+function renderClockTZNote(){let el=$('cf-tz');if(!el)return;
+el.textContent=clockLocating?'Locating…'
+:clockTZ.tz.replace(/_/g,' ')+(clockTZ.source==='location'?' · from your location':' · system timezone')}
+function maybeLocateClock(){if(isPhone()||clockLocating||!navigator.geolocation)return;
+let ask=()=>{clockLocating=true;renderClockTZNote();
+navigator.geolocation.getCurrentPosition(pos=>{clockLocating=false;clockLocAsked=true;
+let tz=tzFromCoords(pos.coords.latitude,pos.coords.longitude);
+if(tz&&isValidTZ(tz)){clockTZ={tz:tz,source:'location'};saveClockTZ()}
+else{try{localStorage.setItem('aero-clock-tz',JSON.stringify({asked:true}))}catch(e){}}
+tick();if(clockFlyOpen)renderClockFlyout()},
+err=>{clockLocating=false;clockLocAsked=true;
+try{localStorage.setItem('aero-clock-tz',JSON.stringify({asked:true}))}catch(e){}
+renderClockTZNote()},{timeout:8000,maximumAge:600000})};
+if(!clockLocAsked){ask();return}
+/* Already asked once: never prompt again. Only refresh silently when
+   permission is already granted (travel updates the zone for free). */
+try{if(navigator.permissions&&navigator.permissions.query){
+navigator.permissions.query({name:'geolocation'}).then(st=>{
+if(st.state==='granted')ask()}).catch(()=>{})}}catch(e){}}
+function renderCalendar(){let now=tzParts(clockTZ.tz);
+if(calYear===null){calYear=now.y;calMonth=now.mo-1}
+$('cf-title').textContent=MONTHS[calMonth]+' '+calYear;
+let todayKey=now.y+'-'+now.mo+'-'+now.d;calTodayKey=todayKey;
+$('cf-grid').innerHTML=calCells(calYear,calMonth).map(c=>{
+let cy=calYear,cm=calMonth+c.off;if(cm<0){cm=11;cy--}if(cm>11){cm=0;cy++}
+let key=cy+'-'+(cm+1)+'-'+c.d;
+let cls=(c.off?'off ':'')+(key===todayKey?'today ':'')+(key===calSel?'sel':'');
+return '<button class="'+cls.trim()+'" data-key="'+key+'" data-off="'+c.off+'" aria-label="'+MONTHS[cm]+' '+c.d+', '+cy+'">'+c.d+'</button>'}).join('');
+$('cf-grid').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+calSel=b.dataset.key;let off=+b.dataset.off;
+if(off){calMonth+=off;if(calMonth<0){calMonth=11;calYear--}if(calMonth>11){calMonth=0;calYear++}}
+renderCalendar()})}
+function renderClockHands(){let n=tzParts(clockTZ.tz);
+let hh=((n.h%12)+n.mi/60)*30,mh=(n.mi+n.s/60)*6,sh=n.s*6;
+$('cf-hh').setAttribute('transform','rotate('+hh+' 50 50)');
+$('cf-mh').setAttribute('transform','rotate('+mh+' 50 50)');
+$('cf-sh').setAttribute('transform','rotate('+sh+' 50 50)');
+let h12=((n.h+11)%12)+1,ampm=n.h<12?'AM':'PM';
+$('cf-digital').textContent=h12+':'+String(n.mi).padStart(2,'0')+':'+String(n.s).padStart(2,'0')+' '+ampm;
+$('cf-date').textContent=(WEEKDAYS[n.wd]||n.wd)+', '+MONTHS[n.mo-1]+' '+n.d+', '+n.y;
+if(clockFlyOpen&&calTodayKey&&calTodayKey!==n.y+'-'+n.mo+'-'+n.d)renderCalendar()}
+function renderClockFlyout(){renderCalendar();renderClockHands();renderClockTZNote()}
+function openClockFlyout(){closeStart();hidePeek();$('ctx').style.display='none';
+clockFlyOpen=true;$('clockfly').classList.add('open');
+$('tray').classList.add('open');$('tray').setAttribute('aria-expanded','true');
+let now=tzParts(clockTZ.tz);calYear=now.y;calMonth=now.mo-1;calSel=null;
+renderClockFlyout();maybeLocateClock();tick()}
+function closeClockFlyout(){if(!clockFlyOpen)return;clockFlyOpen=false;
+$('clockfly').classList.remove('open');
+$('tray').classList.remove('open');$('tray').setAttribute('aria-expanded','false')}
+function toggleClockFlyout(){clockFlyOpen?closeClockFlyout():openClockFlyout()}
+$('tray').addEventListener('click',toggleClockFlyout);
+$('tray').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleClockFlyout()}});
+$('cf-prev').onclick=()=>{calMonth--;if(calMonth<0){calMonth=11;calYear--}renderCalendar()};
+$('cf-next').onclick=()=>{calMonth++;if(calMonth>11){calMonth=0;calYear++}renderCalendar()};
+$('cf-title').onclick=()=>{let now=tzParts(clockTZ.tz);calYear=now.y;calMonth=now.mo-1;renderCalendar()};
+(function buildTicks(){let g=$('cf-ticks');if(!g)return;let html='';
+for(let i=0;i<60;i++){let major=i%5===0,a=i*6*Math.PI/180;
+let r1=major?40:43,r2=46;
+html+='<line class="tick'+(major?' major':'')+'" x1="'+(50+r1*Math.sin(a)).toFixed(2)+'" y1="'+(50-r1*Math.cos(a)).toFixed(2)+'" x2="'+(50+r2*Math.sin(a)).toFixed(2)+'" y2="'+(50-r2*Math.cos(a)).toFixed(2)+'"/>'}
+g.innerHTML=html})();
 $('r-all').onclick=()=>{query='';$('q').value='';startView='all';renderStart()};
 $('allprog').onclick=()=>{startView=startView==='all'?'pinned':'all';renderStart()};
 $('r-classic').onclick=()=>location.href='/';
@@ -913,7 +1166,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePeek()});
 /* ---------- Task Manager (Win7, real NUC stats) ---------- */
 const TASKMGR={id:'__taskmgr',name:'Windows Task Manager',icon:'📊'};
 let tmTimer=null,tmHist=[],tmTab='perf',tmData=null,tmSelPid=null;
-function openTaskManager(){closeStart();let inst=instances.get(TASKMGR.id);
+function openTaskManager(){closeStart();clearShowDeskRestore();let inst=instances.get(TASKMGR.id);
 if(inst){openInstance(TASKMGR);return}
 let el=document.createElement('div');el.className='win';let n=instances.size;
 let g=(state.geometry||{})[TASKMGR.id];
@@ -1041,7 +1294,7 @@ let rows=[['Name',d.name],['PID',d.pid],['State',d.state_label+' ('+d.state+')']
 ['Command line',d.cmdline||('['+d.name+']')]];
 body.innerHTML='<div class="kv">'+rows.map(r=>'<span>'+esc(r[0])+'</span><b>'+esc(r[1])+'</b>').join('')+'</div>'}
 catch(e){if(instances.has(id))body.innerHTML='<p>Could not load process info.</p>'}}
-function openProcInfo(pid,name){let id='__procinfo-'+pid;
+function openProcInfo(pid,name){clearShowDeskRestore();let id='__procinfo-'+pid;
 let existing=instances.get(id);
 if(existing){openInstance(existing.s);refreshProcInfo(id);return}
 let s={id,name:'Process Info — '+(name||pid),icon:'ℹ️'};
@@ -1077,11 +1330,12 @@ c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-210)+'px';
 c.style.top=Math.max(4,innerHeight-40-44)+'px';
 c.querySelector('button').onclick=()=>{c.style.display='none';openTaskManager()}});
 /* ---------- shared ---------- */
-function tick(){let n=new Date();
-$('clock').textContent=n.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
-$('date').textContent=n.toLocaleDateString([],{month:'numeric',day:'numeric',year:'numeric'});
-}
-setInterval(tick,5000);tick();
+function tick(){let n=tzParts(clockTZ.tz);
+let h12=((n.h+11)%12)+1;
+$('clock').textContent=h12+':'+String(n.mi).padStart(2,'0')+' '+(n.h<12?'AM':'PM');
+$('date').textContent=n.mo+'/'+n.d+'/'+n.y;
+if(clockFlyOpen)renderClockHands()}
+setInterval(tick,1000);tick();
 function renderAll(){renderDesktop();renderTaskbar();renderStart();renderPhone();$('status').style.display='none'}
 async function load(force){try{
 let [a,b]=await Promise.all([fetch('/api/services'+(force?'?force=1':''),{cache:'no-store'}).then(r=>r.json()),

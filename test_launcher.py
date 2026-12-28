@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v78' in sw and 'launcher-v77' not in sw
+assert 'launcher-v79' in sw and 'launcher-v78' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v78' in sw and 'launcher-v77' not in sw
+assert 'launcher-v79' in sw and 'launcher-v78' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v78' in sw and 'launcher-v77' not in sw
+assert 'launcher-v79' in sw and 'launcher-v78' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v78' in sw and 'launcher-v77' not in sw
+assert 'launcher-v79' in sw and 'launcher-v78' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v78' in sw and 'launcher-v77' not in sw
+assert 'launcher-v79' in sw and 'launcher-v78' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.32"
+assert open("VERSION").read().strip()=="1.1.33"
 print('clear search on close ok')
 
 # v1.0.54 (Andrew, Dec 24): LEVEL bubble-level card (Tools, NUC :8504)
@@ -611,7 +611,7 @@ assert "a.blur()" in _aero and "pollSyncUntil" in _aero  # stale frame blurred s
 assert 'id="peek"' in _aero and 'function showPeek(id,btn)' in _aero
 assert 'function startPeek()' in _aero and 'function endPeek()' in _aero
 assert 'peek-ghost' in _aero and 'peek-target' in _aero
-assert '.win.peek-ghost .bar{opacity:0!important}' in _aero  # ghost hides title+caption buttons
+assert '.win.peek-ghost .bar,.win.desk-ghost .bar{opacity:0!important}' in _aero  # ghost hides title+caption buttons
 assert '.win.peek-ghost .bar{opacity:.55}' not in _aero
 assert '.win.peek-target{visibility:visible!important' in _aero  # minimized peeks live
 assert '#peek:hover .px' in _aero  # X appears on preview hover
@@ -744,3 +744,35 @@ _sv = next(s for s in r["services"] if s["id"] == "score-videos")
 assert _sv["name"] == "Score Videos" and _sv["port"] == 8508 and _sv["host"] == "nuc"
 assert _sv["health"] == "http://127.0.0.1:8142/healthz"
 print("score-videos #53 ok")
+
+# Show-desktop hover peek + click minimize/restore and Win7 clock flyout
+# (Andrew Dec 27 2026 ~10:58 PM): hover the sliver = Aero Peek outlines,
+# unhover = exact prior state; click minimizes all visible, click again
+# restores exactly that set (pre-minimized stay minimized); opening a
+# window by hand clears the restore set. Clock flyout: calendar + analog
+# + digital seconds, NO "Change date and time settings" link, timezone
+# automatic from one-time location prompt (remembered, no nagging),
+# click tray toggles, click anywhere else (incl. taskbar) / Esc closes.
+assert 'function toggleShowDesktop()' in _aero and 'function startDeskPeek()' in _aero
+assert 'function endDeskPeek()' in _aero and 'desk-ghost' in _aero
+assert "showDeskPlan(visibleDesktopIds(),showDeskRestore)" in _aero
+assert "$('showdesk').addEventListener('mouseenter',scheduleDeskPeek)" in _aero
+assert "$('showdesk').addEventListener('mouseleave',endDeskPeek)" in _aero
+assert "$('showdesk').onclick=()=>toggleShowDesktop()" in _aero
+assert "$('showdesk').onclick=()=>backgroundAll()" not in _aero
+assert 'clearShowDeskRestore();let inst=instances.get(s.id)' in _aero  # open clears set
+assert 'dropFromShowDeskRestore(id)' in _aero  # close/minimize drop from set
+assert '.win.desk-ghost{visibility:visible!important' in _aero  # peek while minimized
+assert 'id="clockfly"' in _aero and 'id="cf-grid"' in _aero and 'id="cf-analog"' in _aero
+assert 'Change date and time' not in _aero
+assert 'function toggleClockFlyout()' in _aero and 'function closeClockFlyout()' in _aero
+assert "$('tray').addEventListener('click',toggleClockFlyout)" in _aero
+assert "!$('clockfly').contains(e.target)&&!$('tray').contains(e.target))closeClockFlyout()" in _aero
+assert 'closeClockFlyout();let st=$' in _aero  # orb click closes flyout too
+assert 'function tzFromCoords(lat,lon)' in _aero and "'America/Detroit'" in _aero
+assert 'navigator.geolocation.getCurrentPosition' in _aero
+assert "localStorage.getItem('aero-clock-tz')" in _aero  # choice remembered, no nag
+assert 'from your location' in _aero and 'system timezone' in _aero
+assert 'function calCells(y,m)' in _aero and 'id="cf-prev"' in _aero and 'id="cf-next"' in _aero
+assert 'setInterval(tick,1000)' in _aero  # seconds hand / digital seconds
+print("aero show-desktop peek/restore + clock flyout ok")
