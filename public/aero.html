@@ -210,12 +210,24 @@ body.force-desktop #phone{display:none!important}
 .papp .ic{width:40px;height:40px;border-radius:11px;font-size:23px}
 .papp .lb{font-size:10px;margin-top:2px}
 #pdots{padding:1px}
-#pdock{width:min(540px,72vw);margin:1px auto 4px;padding:3px 4px 1px}
+#pdock{width:min(540px,64vw);margin:1px auto 4px;padding:3px 4px 1px}
 #pdock .papp{min-height:50px}
-#pnav{gap:128px;padding:2px 0 max(calc(env(safe-area-inset-bottom,0px) - 24px),2px)}
-#pnav button{min-height:42px;font-size:27px}
-.pinst{inset:0 0 48px 0}
-#psheet{padding:10px calc(env(safe-area-inset-right,0px) + 18px) 10px calc(env(safe-area-inset-left,0px) + 18px)}
+/* Samsung-style landscape nav (Andrew Dec 28 2026): home/recents bar
+   stays fixed on the RIGHT side, icons rotated, instead of moving to
+   the bottom. Open apps and home grid end at the rail. */
+#pnav{position:absolute;top:0;right:0;bottom:0;width:calc(env(safe-area-inset-right,0px) + 56px);
+flex-direction:column;justify-content:center;gap:64px;padding:0 calc(env(safe-area-inset-right,0px)) 0 0;
+border-top:0;border-left:1px solid rgba(255,255,255,.85);
+background:linear-gradient(270deg,rgba(160,215,250,.45),rgba(52,110,175,.55) 30%,rgba(14,48,96,.72));
+box-shadow:-6px 0 24px rgba(4,32,72,.45),inset 1px 0 0 rgba(255,255,255,.7)}
+#pnav button{min-width:0;width:52px;min-height:96px;font-size:27px}
+#nav-recents{transform:rotate(90deg)}
+#nav-recents.pressed{transform:rotate(90deg) scale(.82)}
+.pinst{inset:0 calc(env(safe-area-inset-right,0px) + 56px) 0 0}
+#phone .psearch{margin-right:calc(env(safe-area-inset-right,0px) + 126px)}
+#phone-awake{right:calc(env(safe-area-inset-right,0px) + 68px)}
+.ppage{padding-right:calc(env(safe-area-inset-right,0px) + 74px)}
+#psheet{padding:10px calc(env(safe-area-inset-right,0px) + 74px) 10px calc(env(safe-area-inset-left,0px) + 18px)}
 }
 .pinst{position:absolute;inset:0 0 68px 0;z-index:30;background:#fff;transform-origin:50% 92%;
 transition:transform .28s cubic-bezier(.22,.9,.3,1),opacity .24s ease,border-radius .28s ease}
