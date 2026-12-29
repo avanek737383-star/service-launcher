@@ -204,7 +204,6 @@ body.force-desktop #phone{display:none!important}
 @media (orientation:landscape) and (max-height:500px){
 #phone::before{height:18px}
 #phone .psearch{margin:8px calc(env(safe-area-inset-right,0px) + 70px) 2px calc(env(safe-area-inset-left,0px) + 14px);width:auto;padding:7px 14px}
-#phone-awake{top:6px;right:calc(env(safe-area-inset-right,0px) + 12px);width:40px;height:40px}
 .ppage{grid-template-columns:repeat(8,1fr);gap:1px 2px;padding:4px calc(env(safe-area-inset-right,0px) + 18px) 2px calc(env(safe-area-inset-left,0px) + 18px)}
 .papp{min-height:56px;padding:2px 0}
 .papp .ic{width:40px;height:40px;border-radius:11px;font-size:23px}
@@ -213,21 +212,25 @@ body.force-desktop #phone{display:none!important}
 #pdock{width:min(540px,64vw);margin:1px auto 4px;padding:3px 4px 1px}
 #pdock .papp{min-height:50px}
 /* Samsung-style landscape nav (Andrew Dec 28 2026): home/recents bar
-   stays fixed on the RIGHT side, icons rotated, instead of moving to
-   the bottom. Open apps and home grid end at the rail. */
-#pnav{position:absolute;top:0;right:0;bottom:0;width:calc(env(safe-area-inset-right,0px) + 56px);
-flex-direction:column;justify-content:center;gap:64px;padding:0 calc(env(safe-area-inset-right,0px)) 0 0;
+   stays fixed on the RIGHT side instead of moving to the bottom, but
+   the icons stay UPRIGHT (recents reads up-and-down, not sideways) and
+   the rail is slim (fixed 48px, not safe-area + 56px which ballooned
+   to ~118px). Selectors are #phone-scoped so they beat the base
+   .pinst/#phone-awake rules that appear LATER in this stylesheet --
+   without that, the base inset (bottom:68px) and awake position won
+   the cascade, so apps stopped short of the bottom and the sun hid
+   under the rail (Andrew Dec 28 2026 Koi Pond screenshots). */
+#phone #pnav{position:absolute;top:0;right:0;bottom:0;width:48px;
+flex-direction:column;justify-content:center;gap:56px;padding:0;
 border-top:0;border-left:1px solid rgba(255,255,255,.85);
 background:linear-gradient(270deg,rgba(160,215,250,.45),rgba(52,110,175,.55) 30%,rgba(14,48,96,.72));
 box-shadow:-6px 0 24px rgba(4,32,72,.45),inset 1px 0 0 rgba(255,255,255,.7)}
-#pnav button{min-width:0;width:52px;min-height:96px;font-size:27px}
-#nav-recents{transform:rotate(90deg)}
-#nav-recents.pressed{transform:rotate(90deg) scale(.82)}
-.pinst{inset:0 calc(env(safe-area-inset-right,0px) + 56px) 0 0}
-#phone .psearch{margin-right:calc(env(safe-area-inset-right,0px) + 126px)}
-#phone-awake{right:calc(env(safe-area-inset-right,0px) + 68px)}
-.ppage{padding-right:calc(env(safe-area-inset-right,0px) + 74px)}
-#psheet{padding:10px calc(env(safe-area-inset-right,0px) + 74px) 10px calc(env(safe-area-inset-left,0px) + 18px)}
+#phone #pnav button{min-width:0;width:44px;min-height:72px;font-size:24px}
+#phone .pinst{inset:0 48px 0 0}
+#phone .psearch{margin-right:118px}
+#phone #phone-awake{top:6px;right:60px;width:40px;height:40px}
+.ppage{padding-right:66px}
+#psheet{padding:10px 66px 10px calc(env(safe-area-inset-left,0px) + 18px)}
 }
 .pinst{position:absolute;inset:0 0 68px 0;z-index:30;background:#fff;transform-origin:50% 92%;
 transition:transform .28s cubic-bezier(.22,.9,.3,1),opacity .24s ease,border-radius .28s ease}
