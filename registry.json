@@ -352,7 +352,7 @@
    "type": "Tools"
   },
   {
-   "desc": "Android 16 emulator on FREEHPGAMER, streamed \u2014 standalone app, split out of Cloud Gaming Dec 28, 2026",
+   "desc": "Android 16 emulator on FREEHPGAMER, streamed in-window (orientation-fitting, no new tab); truthful hung/storage state",
    "health": "http://127.0.0.1:8143/health",
    "host": "nuc",
    "icon": "\ud83e\udd16",
