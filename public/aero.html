@@ -556,7 +556,7 @@ let btn=el.querySelector('[data-w=max]');
 if(el.classList.contains('max')){el.classList.remove('max');
 if(inst.prev){el.style.left=inst.prev.l;el.style.top=inst.prev.t;el.style.width=inst.prev.w;el.style.height=inst.prev.h}
 btn.textContent='▢';btn.title='Maximize';btn.dataset.tip='Maximize';btn.setAttribute('aria-label','Maximize')}
-else{inst.prev={l:el.style.left,t:el.style.top,w:el.style.width,h:el.style.height};
+else{inst.prev={l:el.offsetLeft+'px',t:el.offsetTop+'px',w:el.offsetWidth+'px',h:el.offsetHeight+'px'};/* px geometry, not style strings: defaults like min()/max() or unset top/height restore exactly */
 el.classList.add('max');el.style.left='0px';el.style.top='0px';
 el.style.width='100%';el.style.height='100%';
 btn.textContent='❐';btn.title='Restore Down';btn.dataset.tip='Restore Down';btn.setAttribute('aria-label','Restore Down')}
@@ -574,6 +574,12 @@ api('geometry',{id,geom:{x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.of
 function addResizeHandles(el,id){for(let dir of['n','s','e','w','ne','nw','se','sw']){
 let h=document.createElement('div');h.className='rz '+dir;h.dataset.dir=dir;
 h.setAttribute('aria-hidden','true');el.appendChild(h);
+/* Titlebar dblclick must toggle BOTH ways (Andrew Dec 29 2026, Router):
+   the top resize handles overlay the titlebar top strip, so a dblclick
+   there lands on .rz, never reaching the .bar handler -- and .rz is
+   display:none while maximized, which is why un-maximize worked but
+   re-maximize did not. Route top-handle dblclicks to toggleMax too. */
+if(dir==='n'||dir==='ne'||dir==='nw')h.addEventListener('dblclick',e=>{e.preventDefault();toggleMax(id)});
 h.addEventListener('pointerdown',e=>{if(el.classList.contains('max'))return;
 e.preventDefault();e.stopPropagation();el.style.zIndex=++zTop;
 let sx=e.clientX,sy=e.clientY,ox=el.offsetLeft,oy=el.offsetTop,ow=el.offsetWidth,oh=el.offsetHeight,raf=0,cur=null;
