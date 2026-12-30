@@ -662,14 +662,40 @@ if(dx||dy)saveGeometry(el,id)}
 bar.addEventListener('pointerup',endDrag);
 bar.addEventListener('pointercancel',endDrag)}
 function stateDot(s){return s.state==='busy'?'busy':(s.online?'on':'off')}
-/* fuzzy search: same scorer family as classic launcher v1.0.60 */
+/* fuzzy search: typo-tolerant (Andrew Dec 30: Paxe found no Pace Radar).
+   Exact/prefix/contains stay on top; below them, one-edit typos for
+   4+ letter queries (two edits at 7+), keyboard-adjacent substitutions
+   scoring a hair better than arbitrary ones, then subsequence. Short
+   queries get no edit-distance matching, so junk stays out. */
+// [aero-fuzzy-start]
 function words(t){return String(t||'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)}
 function squeeze(w){return w.replace(/(.)\1+/g,'$1')}
 function subseq(n,h){let i=0;for(let c of h)if(c===n[i])i++;return i===n.length}
+const KBROWS=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'];
+function kbNear(a,b){for(let r of KBROWS){let i=r.indexOf(a),j=r.indexOf(b);
+if(i>=0&&j>=0)return Math.abs(i-j)===1}return false}
+function editDist(a,b){let prev=[],cur=[];
+for(let j=0;j<=b.length;j++)prev[j]=j;
+for(let i=1;i<=a.length;i++){cur[0]=i;
+for(let j=1;j<=b.length;j++){let cost=a[i-1]===b[j-1]?0:1;
+cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+cost);
+if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])cur[j]=Math.min(cur[j],prev[j-2]+1)}
+[prev,cur]=[cur,prev]}
+return prev[b.length]}
+function typoScore(q,w){if(q.length<4)return 0;
+let allowed=q.length>=7?2:1,best=99,near=false;
+let cands=[w];
+for(let n=Math.max(3,q.length-2);n<=Math.min(w.length,q.length+2);n++)cands.push(w.slice(0,n));
+for(let c of cands){let d=editDist(q,c);if(d<best){best=d;
+near=d===1&&q.length===c.length&&[...q].some((ch,i)=>ch!==c[i]&&kbNear(ch,c[i]))}}
+if(best>allowed)return 0;
+return 68-best*8+(near?3:0)}
 function tok(q,w){if(!q||!w)return 0;if(w===q)return 100;if(w.startsWith(q))return 92;
 if(w.includes(q))return 84;let sq=squeeze(q),sw=squeeze(w);
 if(sw===sq)return 82;if(sw.startsWith(sq))return 79;if(sw.includes(sq))return 72;
+let typo=typoScore(q,w);if(typo)return typo;
 if(q.length>=3&&subseq(q,w))return 56;return 0}
+// [aero-fuzzy-end]
 /* Relevance tiers (Andrew Dec 27 2026): exact/prefix name beats name
    contains, which beats keywords, then description, then loose fuzzy
    subsequence at the very bottom. Usage is a small tiebreak inside a
