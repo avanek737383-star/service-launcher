@@ -738,7 +738,8 @@ el.querySelectorAll('.srow').forEach(b=>{let s=byId(b.dataset.id);
 b.onclick=()=>{if(foreground===s.id&&instances.has(s.id)&&!isPhone())minimizeInstance(s.id);else launch(s)};b.oncontextmenu=e=>{e.preventDefault();showCtx(e.clientX,e.clientY,s)}});
 }
 function closeStart(){let was=$('start').classList.contains('open');$('start').classList.remove('open');$('orb').classList.remove('open');if(was){query='';$('q').value='';startView='pinned';renderStart()}}
-$('orb').onclick=e=>{e.stopPropagation();closeClockFlyout();let st=$('start');if(st.classList.contains('open')){closeStart();return}query='';$('q').value='';startView='pinned';st.classList.add('open');$('orb').classList.add('open');renderStart();setTimeout(()=>$('q').focus(),30)};
+function toggleStart(){closeClockFlyout();let st=$('start');if(st.classList.contains('open')){closeStart();return}query='';$('q').value='';startView='pinned';st.classList.add('open');$('orb').classList.add('open');renderStart();setTimeout(()=>$('q').focus(),30)}
+$('orb').onclick=e=>{e.stopPropagation();toggleStart()};
 $('q').addEventListener('input',e=>{query=e.target.value;scheduleSemantic(query);renderStart()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter'){let r=results(query);if(r.length)launch(r[0].s)}
 if(e.key==='Escape'){closeStart()}});
@@ -798,7 +799,23 @@ if(!id)return false;closeInstance(id);return true}
 function cmdW(e){if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.key.toLowerCase()==='w'){
 if(instances.size&&closeTopApp()){e.preventDefault();e.stopPropagation()}}}
 document.addEventListener('keydown',cmdW,true);
-function forwardCmdW(fr){try{let d=fr.contentDocument;if(d)d.addEventListener('keydown',cmdW,true)}catch(_){/* cross-origin: cannot forward */}}
+function forwardCmdW(fr){try{let d=fr.contentDocument;if(d){d.addEventListener('keydown',cmdW,true);d.addEventListener('keydown',metaKeyDown,true);d.addEventListener('keyup',metaKeyUp,true)}}catch(_){/* cross-origin: cannot forward */}}
+/* Command key alone toggles Start, like the Windows key (Andrew Dec 30):
+   toggle on RELEASE only if nothing else happened while Command was held.
+   Any other key (Cmd+C/V/W/Tab...), modifier, click, or scroll cancels the
+   candidate and is never preventDefaulted, so copy/paste and every other
+   combo behave exactly as before. Same cross-origin iframe limit as Cmd+W:
+   focus inside a service on its own origin means the shell never sees the
+   key; same-origin frames forward it above. */
+let metaAlone=false;
+function metaKeyDown(e){if(e.key==='Meta'){if(!e.repeat&&!e.ctrlKey&&!e.altKey&&!e.shiftKey)metaAlone=true;return}metaAlone=false}
+function metaKeyUp(e){if(e.key!=='Meta')return;let alone=metaAlone;metaAlone=false;if(alone&&!e.ctrlKey&&!e.altKey&&!e.shiftKey)toggleStart()}
+document.addEventListener('keydown',metaKeyDown,true);
+document.addEventListener('keyup',metaKeyUp,true);
+document.addEventListener('pointerdown',()=>{metaAlone=false},true);
+document.addEventListener('wheel',()=>{metaAlone=false},{capture:true,passive:true});
+addEventListener('blur',()=>{metaAlone=false});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)metaAlone=false});
 /* ---------- Show desktop: hover peek + click minimize/restore ----------
    Win7 behavior (Andrew Dec 27 2026): hovering the sliver peeks at the
    desktop (every open window becomes a transparent glass outline),
