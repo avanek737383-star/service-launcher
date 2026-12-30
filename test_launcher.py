@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v99' in sw and 'launcher-v78' not in sw
+assert 'launcher-v100' in sw and 'launcher-v78' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v99' in sw and 'launcher-v78' not in sw
+assert 'launcher-v100' in sw and 'launcher-v78' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v99' in sw and 'launcher-v78' not in sw
+assert 'launcher-v100' in sw and 'launcher-v78' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v99' in sw and 'launcher-v78' not in sw
+assert 'launcher-v100' in sw and 'launcher-v78' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,17 +300,17 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v99' in sw and 'launcher-v78' not in sw
+assert 'launcher-v100' in sw and 'launcher-v78' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.54"
+assert open("VERSION").read().strip()=="1.1.55"
 _aero=open("public/aero.html").read()
 assert "rgba(235,248,255,.30)" in _aero and "saturate(1.25)" in _aero  # clear Win7 glass taskbar, less blue
-assert ".srow .badge{margin-left:auto;font-size:10px;font-weight:600" in _aero  # AI match badge is Aero glass, not flat blue
+assert ".srow .badge{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;text-align:center" in _aero  # AI match badge is Aero glass, not flat blue
 _reg=open("registry.json").read()
 assert "streamed to iPhone" not in _reg and "touch-streamed" not in _reg  # descriptions cover phone + desktop
 assert "streamed to phone or desktop" in _reg
@@ -508,7 +508,7 @@ _aero = open("public/aero.html").read()
 assert "nav-awake" not in _aero and "phone-awake" in _aero
 assert _aero.count("☀") == 1
 assert ".pinst.launching" in _aero and ".pinst.closing" in _aero
-assert "id=\"pnav\"" in _aero and "nav-recents" in _aero and "nav-home" in _aero and "nav-back" not in _aero and "#pnav button.pressed" in _aero and "justify-content:center;gap:72px" in _aero
+assert "id=\"pnav\"" in _aero and "nav-recents" in _aero and "nav-home" in _aero and "nav-back" not in _aero and "#pnav button.pressed" in _aero and "justify-content:center;gap:28px" in _aero
 assert "clearNavPressed" in _aero and "visibilitychange" in _aero and "#pnav button:active" not in _aero
 print("aero round3 ok")
 
@@ -804,7 +804,7 @@ assert "classList.contains('force-desktop'))return false" in _aero
 assert "@media (orientation:landscape) and (max-height:500px){" in _aero
 assert ".ppage{grid-template-columns:repeat(8,1fr)" in _aero
 assert "#pdock{width:min(540px,64vw);margin:1px auto 4px" in _aero
-assert "#phone .pinst{inset:0 48px 0 0}" in _aero
+assert "#phone .pinst{inset:env(safe-area-inset-top,0px) 48px 0 0}" in _aero
 assert "function onViewportChange(){renderDesktop();if(isPhone())renderPhone();" in _aero
 assert "addEventListener('orientationchange',()=>setTimeout(onViewportChange,50))" in _aero
 assert "navigator.maxTouchPoints>0&&Math.min(screen.width,screen.height)<=500" in _aero
@@ -819,8 +819,10 @@ print("aero phone label glass pill ok")
 # Landscape Samsung nav rail + apps full height to bottom (Andrew Dec 28 2026)
 _aero2=open("public/aero.html").read()
 assert "#phone #pnav{position:absolute;top:0;right:0;bottom:0;width:48px" in _aero2
-assert "#phone .pinst{inset:0 48px 0 0}" in _aero2
-assert "rotate(90deg)" not in _aero2  # recents icon stays upright
+assert "#phone .pinst{inset:env(safe-area-inset-top,0px) 48px 0 0}" in _aero2
+assert "body.phone-rotated #phone .pinst" in _aero2  # app rotates, nav icons upright
+assert 'id="nav-rotate"' in _aero2 and _aero2.index('nav-recents') < _aero2.index('nav-rotate') < _aero2.index('nav-home')
+assert "aero-phone-rotated" in _aero2 and "layoutRotatedApp" in _aero2
 assert "#phone #phone-awake{top:6px;right:60px" in _aero2
 print("landscape nav rail + full-height apps ok")
 
