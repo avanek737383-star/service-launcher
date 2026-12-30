@@ -726,6 +726,19 @@
       "type": "Fun"
     },
     {
+      "desc": "Weigh-in log + trend, like Blood Pressure for weight",
+      "health": "http://127.0.0.1:8147/healthz",
+      "host": "nuc",
+      "icon": "⚖️",
+      "id": "weight-tracker",
+      "keywords": "weight tracker weigh scale pounds lb kg health log trend goal",
+      "name": "Weight Tracker",
+      "origin": "NUC",
+      "port": 8535,
+      "start": "On the NUC: sudo rc-service weight-tracker restart",
+      "type": "Health"
+    },
+    {
       "desc": "Windows 11 VM on FREEHPGAMER, touch-streamed",
       "health": "http://127.0.0.1:8494/api/health",
       "host": "nuc",
