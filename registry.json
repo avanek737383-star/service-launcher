@@ -41,7 +41,7 @@
       "desc": "One button — hold for a realistic air horn",
       "health": "http://127.0.0.1:8146/healthz",
       "host": "nuc",
-      "icon": "📯",
+      "icon": "🔊",
       "id": "air-horn",
       "keywords": "air horn horn blast loud noise stadium button hold sound",
       "name": "Air Horn",
