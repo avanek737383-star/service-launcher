@@ -100,7 +100,7 @@ backdrop-filter:blur(16px) saturate(1.65);-webkit-backdrop-filter:blur(16px) sat
 border:1px solid rgba(240,250,255,.85);
 box-shadow:0 22px 60px rgba(3,26,60,.6),inset 0 1px 0 rgba(255,255,255,.95),inset 1px 0 0 rgba(255,255,255,.5),inset -1px 0 0 rgba(255,255,255,.5)}
 .win.max{border-radius:0}
-.win .bar{display:flex;align-items:flex-start;gap:7px;padding:5px 0 6px 3px;cursor:move;user-select:none;color:#000;font-size:12px;font-weight:400;
+.win .bar{display:flex;align-items:flex-start;gap:7px;padding:5px 0 6px 3px;cursor:move;user-select:none;-webkit-user-select:none;touch-action:none;color:#000;font-size:12px;font-weight:400;
 text-shadow:0 0 9px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.8)}
 .win .bar .wic{font-size:16px;line-height:1;display:inline-flex;align-items:center;height:18px}
 .win .bar .wt{padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -135,7 +135,12 @@ background:linear-gradient(180deg,#f3b49a,#e8835f 42%,#d8542e 55%,#c7431f)}
 .win{transition:left .26s cubic-bezier(.22,.9,.3,1),top .26s cubic-bezier(.22,.9,.3,1),width .26s cubic-bezier(.22,.9,.3,1),height .26s cubic-bezier(.22,.9,.3,1),transform .24s cubic-bezier(.3,.7,.3,1),opacity .22s ease;transform-origin:50% 100%}
 .win.dragging{transition:none;will-change:transform}
 body.dragging iframe{pointer-events:none!important}
-#dragshield{position:fixed;inset:0;z-index:999;display:none;cursor:grabbing}
+/* Dragging a window must never highlight shell/app text (Andrew Dec 30):
+   selection is locked only while body.dragging, so normal text selection
+   inside apps returns the moment the drag ends. */
+body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:none!important}
+body.dragging ::selection{background:transparent;color:inherit}
+#dragshield{position:fixed;inset:0;z-index:999;display:none;cursor:grabbing;user-select:none;-webkit-user-select:none}
 body.dragging #dragshield{display:block}
 .winload{position:absolute;left:8px;right:8px;top:34px;bottom:8px;z-index:3;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:linear-gradient(180deg,#fdfefe,#eaf4fc);color:#12334f;font-size:13px;border:1px solid rgba(20,60,105,.4)}
 .winload .spin{width:34px;height:34px;border-radius:50%;border:4px solid #b9d9f2;border-top-color:#2a7fd4;animation:winspin .8s linear infinite}
@@ -587,6 +592,8 @@ setTimeout(()=>{if(!inst.el.classList.contains('minimizing'))return;inst.el.clas
 renderTaskbar()}
 function saveGeometry(el,id){if(!id||id.startsWith('__procinfo')||el.classList.contains('max'))return;
 api('geometry',{id,geom:{x:el.offsetLeft,y:el.offsetTop,w:el.offsetWidth,h:el.offsetHeight}})}
+function clearShellSelection(){try{let sel=getSelection();if(sel)sel.removeAllRanges()}catch(_){}}
+document.addEventListener('selectstart',e=>{if(document.body.classList.contains('dragging'))e.preventDefault()},true);
 function addResizeHandles(el,id){for(let dir of['n','s','e','w','ne','nw','se','sw']){
 let h=document.createElement('div');h.className='rz '+dir;h.dataset.dir=dir;
 h.setAttribute('aria-hidden','true');el.appendChild(h);
@@ -597,7 +604,7 @@ h.setAttribute('aria-hidden','true');el.appendChild(h);
    re-maximize did not. Route top-handle dblclicks to toggleMax too. */
 if(dir==='n'||dir==='ne'||dir==='nw')h.addEventListener('dblclick',e=>{e.preventDefault();toggleMax(id)});
 h.addEventListener('pointerdown',e=>{if(el.classList.contains('max'))return;
-e.preventDefault();e.stopPropagation();el.style.zIndex=++zTop;
+e.preventDefault();e.stopPropagation();clearShellSelection();el.style.zIndex=++zTop;
 let sx=e.clientX,sy=e.clientY,ox=el.offsetLeft,oy=el.offsetTop,ow=el.offsetWidth,oh=el.offsetHeight,raf=0,cur=null;
 document.body.classList.add('dragging','resizing');el.classList.add('resizing');
 document.body.style.setProperty('--rzcursor',getComputedStyle(h).cursor);
@@ -624,21 +631,21 @@ h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}}
 function dragWindow(el,id){let bar=el.querySelector('.bar'),sx,sy,ox,oy,dx=0,dy=0,raf=0;
 function apply(){raf=0;el.style.transform='translate('+dx+'px,'+dy+'px)'}
 bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||el.classList.contains('max'))return;
-sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;dx=0;dy=0;
+e.preventDefault();clearShellSelection();sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;dx=0;dy=0;
 el.style.zIndex=++zTop;el.classList.add('dragging');document.body.classList.add('dragging');
 try{bar.setPointerCapture(e.pointerId)}catch(_){}});
 let snapZone=null;
 function snapRect(z){let W=innerWidth,H=innerHeight-40;return z==='left'?{x:0,y:0,w:Math.floor(W/2),h:H}:z==='right'?{x:Math.ceil(W/2),y:0,w:Math.floor(W/2),h:H}:z==='top'?{x:0,y:0,w:W,h:H}:null}
 function showSnap(z){snapZone=z;let g=$('winsnap');if(!z){g.style.display='none';return}
 let r=snapRect(z);g.style.display='block';g.style.left=r.x+'px';g.style.top=r.y+'px';g.style.width=r.w+'px';g.style.height=r.h+'px'}
-bar.addEventListener('pointermove',e=>{if(sx===undefined)return;
+bar.addEventListener('pointermove',e=>{if(sx===undefined)return;e.preventDefault();clearShellSelection();
 dx=Math.max(-ox,e.clientX-sx);dy=Math.max(-oy,e.clientY-sy);
 /* Aero Snap preview (Andrew Dec 30): drag titlebar to left/right/top
    edge shows outline of where window will snap; drag away hides it
    and normal dragging resumes. Release on edge applies snap. */
 showSnap(e.clientY<=4?'top':e.clientX<=4?'left':e.clientX>=innerWidth-5?'right':null);
 if(!raf)raf=requestAnimationFrame(apply)});
-function endDrag(){if(sx===undefined)return;sx=undefined;
+function endDrag(){if(sx===undefined)return;sx=undefined;clearShellSelection();
 if(raf){cancelAnimationFrame(raf);raf=0}
 /* Commit exactly where dropped (Andrew Dec 27 shake bug): left/top are
    transitioned for maximize animation, so removing .dragging in the same

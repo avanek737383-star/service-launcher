@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v102' in sw and 'launcher-v78' not in sw
+assert 'launcher-v103' in sw and 'launcher-v78' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v102' in sw and 'launcher-v78' not in sw
+assert 'launcher-v103' in sw and 'launcher-v78' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v102' in sw and 'launcher-v78' not in sw
+assert 'launcher-v103' in sw and 'launcher-v78' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v102' in sw and 'launcher-v78' not in sw
+assert 'launcher-v103' in sw and 'launcher-v78' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v102' in sw and 'launcher-v78' not in sw
+assert 'launcher-v103' in sw and 'launcher-v78' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.57"
+assert open("VERSION").read().strip()=="1.1.58"
 _aero=open("public/aero.html").read()
 assert "rgba(235,248,255,.30)" in _aero and "saturate(1.25)" in _aero  # clear Win7 glass taskbar, less blue
 assert ".srow .badge{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;text-align:center" in _aero  # AI match badge is Aero glass, not flat blue
@@ -542,6 +542,13 @@ assert 'src="orb.png"' in _aero and pathlib.Path('public/orb.png').exists()
 assert pathlib.Path('public/orb-flag.png').exists()  # extracted flag master
 assert "#orb:hover img" in _aero and "#orb:active" in _aero and "#orb.open img" in _aero
 assert "dragshield" in _aero and "body.dragging iframe{pointer-events:none" in _aero
+# Window drag/snap must not highlight text (Andrew Dec 30 screenshot):
+# selection locked only during drag, cleared on down/move/up, snap intact.
+assert "body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:none!important}" in _aero
+assert "body.dragging ::selection{background:transparent" in _aero
+assert "clearShellSelection" in _aero and "selectstart" in _aero
+assert "e.preventDefault();clearShellSelection();sx=" in _aero
+assert "showSnap(e.clientY<=4?'top'" in _aero
 assert "requestAnimationFrame(apply)" in _aero and "will-change:transform" in _aero
 assert "winload" in _aero and "Still loading" in _aero
 print("aero round5 orb+drag ok")
