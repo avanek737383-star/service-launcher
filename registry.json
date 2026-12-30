@@ -156,7 +156,7 @@
       "type": "Weather"
     },
     {
-      "desc": "PC games + emulators streamed to iPhone",
+      "desc": "PC games + emulators from FREEHPGAMER, streamed to phone or desktop",
       "health": "http://127.0.0.1:8130/health",
       "host": "nuc",
       "icon": "🎮",
@@ -365,7 +365,7 @@
       "type": "Tools"
     },
     {
-      "desc": "Android 16 emulator on FREEHPGAMER, streamed in-window (orientation-fitting, no new tab); truthful hung/storage state",
+      "desc": "Android 16 phone on FREEHPGAMER, streamed to phone or desktop — portrait/landscape fitting, truthful hung/storage state",
       "health": "http://127.0.0.1:8143/health",
       "host": "nuc",
       "icon": "🤖",
@@ -739,7 +739,7 @@
       "type": "Health"
     },
     {
-      "desc": "Windows 11 VM on FREEHPGAMER, touch-streamed",
+      "desc": "Windows 11 VM on FREEHPGAMER, streamed to phone or desktop with touch, mouse, and keyboard",
       "health": "http://127.0.0.1:8494/api/health",
       "host": "nuc",
       "icon": "🪟",
