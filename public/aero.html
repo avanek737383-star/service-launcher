@@ -18,6 +18,25 @@ button{font:inherit;cursor:pointer}
 .dicon .ic{font-size:48px;line-height:1;height:54px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 5px rgba(0,26,60,.55))}
 .dicon .lb{line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #winsnap{position:fixed;display:none;pointer-events:none;z-index:57;border:2px solid rgba(190,230,255,.95);border-radius:8px;background:rgba(90,170,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 24px rgba(70,150,255,.45);transition:left .12s,top .12s,width .12s,height .12s}
+#snaplayout{position:fixed;display:none;z-index:80;padding:10px;border-radius:10px;color:#fff}
+#snaplayout.show{display:block}
+#snaplayout .sl-title{font-size:12px;font-weight:600;text-shadow:0 1px 3px rgba(0,36,84,.85);margin:0 2px 8px}
+#snaplayout .sl-row{display:flex;gap:8px}
+.sl-opt{width:76px;padding:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);border-radius:8px;color:#fff;font-size:11px}
+.sl-opt:hover,.sl-opt:focus-visible{background:rgba(255,255,255,.34);outline:2px solid rgba(190,230,255,.95)}
+.sl-diagram{position:relative;height:44px;border:1.5px solid rgba(255,255,255,.85);border-radius:4px;margin-bottom:5px;background:rgba(10,60,110,.35);overflow:hidden}
+.sl-diagram i{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(190,230,255,.95),rgba(90,170,255,.85))}
+.sl-diagram .l{left:0;width:50%}.sl-diagram .r{right:0;width:50%}.sl-diagram .f{left:0;width:100%}
+#snapassist{position:fixed;display:none;z-index:79;background:rgba(8,40,78,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#snapassist.show{display:block}
+#snapassist .sa-box{position:absolute;inset:28px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+#snapassist .sa-title{color:#fff;font-size:17px;font-weight:600;text-shadow:0 2px 8px rgba(0,20,50,.9);text-align:center}
+#snapassist .sa-sub{color:rgba(255,255,255,.9);font-size:12.5px;text-shadow:0 1px 5px rgba(0,20,50,.9);text-align:center;margin-top:-8px}
+#snapassist .sa-grid{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;max-width:100%;overflow:auto;padding:6px}
+.sa-card{width:168px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.7);background:linear-gradient(180deg,rgba(235,248,255,.5),rgba(140,200,245,.38));backdrop-filter:blur(14px);color:#0b2a44;box-shadow:0 12px 32px rgba(4,32,72,.5)}
+.sa-card:hover{outline:2px solid #fff;background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(170,220,255,.55))}
+.sa-thumb{height:86px;border-radius:6px;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(205,238,255,.65));display:flex;align-items:center;justify-content:center;font-size:46px;margin-bottom:8px}
+.sa-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #snapghost{position:absolute;width:88px;height:104px;border:1.5px dashed rgba(255,255,255,.9);border-radius:6px;background:rgba(51,153,255,.28);display:none;pointer-events:none;z-index:1}
 .dicon.off{opacity:.55}.dicon.off .ic{filter:grayscale(.8) drop-shadow(0 4px 5px rgba(0,26,60,.5))}
 .dot{width:8px;height:8px;border-radius:50%;margin:3px auto 0;border:1px solid rgba(255,255,255,.95);box-shadow:0 1px 3px rgba(0,30,60,.6)}
@@ -455,7 +474,7 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 <div class="left"><div id="startlist"></div><button id="allprog">All Services<span class="arr">▶</span></button></div>
 </div>
 <div id="searchbar"><input id="q" placeholder="Search programs and files" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false"></div></div>
-<div id="winsnap"></div><div id="ctx"></div><div id="peek" role="button" aria-label="Window preview"></div><div id="dragshield"></div>
+<div id="winsnap"></div><div id="snaplayout" class="glass" role="menu" aria-label="Snap layouts"></div><div id="snapassist" aria-label="Choose a window for the other half"></div><div id="ctx"></div><div id="peek" role="button" aria-label="Window preview"></div><div id="dragshield"></div>
 <div id="clockfly" role="dialog" aria-label="Calendar and clock"><div class="cf-panel">
 <div class="cf-cal"><div class="cf-head"><button class="cf-nav" id="cf-prev" aria-label="Previous month" title="Previous month">&#9664;</button><button id="cf-title" title="Back to current month"></button><button class="cf-nav" id="cf-next" aria-label="Next month" title="Next month">&#9654;</button></div>
 <div class="cf-dow"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div><div id="cf-grid"></div></div>
@@ -628,6 +647,68 @@ document.body.classList.remove('dragging','resizing');el.classList.remove('resiz
 saveGeometry(el,id)}
 h.addEventListener('pointermove',move);
 h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}}
+
+/* Snap layouts + Snap Assist (Andrew Dec 30): whole-window edge
+   triggers drag snap; hovering Maximize offers half/full layouts;
+   choosing a half offers other open windows for the remaining half. */
+function snapRect(z){let W=innerWidth,H=innerHeight-40;return z==='left'?{x:0,y:0,w:Math.floor(W/2),h:H}:z==='right'?{x:Math.ceil(W/2),y:0,w:Math.floor(W/2),h:H}:z==='top'?{x:0,y:0,w:W,h:H}:null}
+function showSnapGhost(z){let g=$('winsnap');if(!z){g.style.display='none';return}
+let r=snapRect(z);g.style.display='block';g.style.left=r.x+'px';g.style.top=r.y+'px';g.style.width=r.w+'px';g.style.height=r.h+'px'}
+function windowSnapZone(x,y,w){/* whole window edge, not just mouse */
+if(y<=2)return 'top';if(x<=2)return 'left';if(x+w>=innerWidth-2)return 'right';return null}
+function applySnap(id,zone,prev){let inst=instances.get(id);if(!inst||!zone)return false;let el=inst.el;
+if(prev)inst.prev=prev;
+else if(!el.classList.contains('max'))inst.prev={l:el.offsetLeft+'px',t:el.offsetTop+'px',w:el.offsetWidth+'px',h:el.offsetHeight+'px'};
+el.classList.remove('hidden','minimizing','dragging');el.style.transform='';
+let btn=el.querySelector('[data-w=max]');
+if(zone==='top'){el.classList.add('max');el.style.left='0px';el.style.top='0px';el.style.width='100%';el.style.height='100%';
+if(btn){btn.textContent='❐';btn.dataset.tip='Restore Down';btn.setAttribute('aria-label','Restore Down')}}
+else{let r=snapRect(zone);el.classList.remove('max');el.style.left=r.x+'px';el.style.top=r.y+'px';el.style.width=r.w+'px';el.style.height=r.h+'px';
+if(btn){btn.textContent='▢';btn.dataset.tip='Maximize';btn.setAttribute('aria-label','Maximize')}
+saveGeometry(el,id)}
+foreground=id;touchMRU(id);el.style.zIndex=++zTop;renderTaskbar();return true}
+let snapLayoutFor=null,snapLayoutTimer=0,snapLayoutHideTimer=0;
+function hideSnapLayout(){clearTimeout(snapLayoutTimer);snapLayoutFor=null;
+let p=$('snaplayout');if(p)p.classList.remove('show');showSnapGhost(null)}
+function scheduleHideSnapLayout(){clearTimeout(snapLayoutHideTimer);
+snapLayoutHideTimer=setTimeout(hideSnapLayout,260)}
+function showSnapLayout(id,btn){if(isPhone())return;let inst=instances.get(id);if(!inst)return;
+snapLayoutFor=id;let p=$('snaplayout');
+p.innerHTML='<div class="sl-title">Snap layout</div><div class="sl-row">'
++'<button class="sl-opt" data-zone="left"><span class="sl-diagram"><i class="l"></i></span>Left half</button>'
++'<button class="sl-opt" data-zone="right"><span class="sl-diagram"><i class="r"></i></span>Right half</button>'
++'<button class="sl-opt" data-zone="top"><span class="sl-diagram"><i class="f"></i></span>Full</button></div>';
+let r=btn.getBoundingClientRect();p.classList.add('show');
+p.style.left=Math.max(6,Math.min(r.right-262,innerWidth-268))+'px';
+p.style.top=Math.min(r.bottom+6,innerHeight-150)+'px';
+p.querySelectorAll('.sl-opt').forEach(b=>{
+b.addEventListener('mouseenter',()=>showSnapGhost(b.dataset.zone));
+b.addEventListener('mouseleave',()=>showSnapGhost(null));
+b.onclick=e=>{e.stopPropagation();let zone=b.dataset.zone;hideSnapLayout();
+if(applySnap(id,zone)&&(zone==='left'||zone==='right'))showSnapAssist(id,zone==='left'?'right':'left')}})}
+function hideSnapAssist(){let a=$('snapassist');a.classList.remove('show');a.innerHTML=''}
+function showSnapAssist(firstId,zone){let others=[...instances.values()].filter(i=>i.s.id!==firstId&&!i.s.id.startsWith('__procinfo'));
+if(!others.length)return;let r=snapRect(zone),a=$('snapassist');
+a.style.left=r.x+'px';a.style.top=r.y+'px';a.style.width=r.w+'px';a.style.height=r.h+'px';
+a.innerHTML='<div class="sa-box"><div class="sa-title">Fill the '+(zone==='left'?'left':'right')+' half?</div>'
++'<div class="sa-sub">Pick a window, or click anywhere else to leave this side as it is.</div><div class="sa-grid">'
++others.map(i=>'<button class="sa-card" data-id="'+esc(i.s.id)+'"><span class="sa-thumb"><span class="em">'+esc(i.s.icon||'🧩')+'</span></span><span class="sa-name">'+esc(i.s.name)+'</span></button>').join('')
++'</div></div>';
+a.classList.add('show');
+a.onclick=e=>{let card=e.target.closest('.sa-card');hideSnapAssist();
+if(card)applySnap(card.dataset.id,zone)}}
+document.addEventListener('mouseover',e=>{let btn=e.target.closest&&e.target.closest('[data-w=max]');
+if(!btn)return;let win=btn.closest('.win');if(!win||!win.dataset.id)return;
+clearTimeout(snapLayoutHideTimer);
+if(snapLayoutFor===win.dataset.id)return;
+clearTimeout(snapLayoutTimer);
+snapLayoutTimer=setTimeout(()=>showSnapLayout(win.dataset.id,btn),450)});
+document.addEventListener('mouseout',e=>{let btn=e.target.closest&&e.target.closest('[data-w=max]');
+if(btn&&!btn.contains(e.relatedTarget))scheduleHideSnapLayout()});
+document.addEventListener('DOMContentLoaded',()=>{let p=$('snaplayout');
+p.addEventListener('mouseenter',()=>clearTimeout(snapLayoutHideTimer));
+p.addEventListener('mouseleave',scheduleHideSnapLayout)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideSnapLayout();hideSnapAssist()}});
 function dragWindow(el,id){let bar=el.querySelector('.bar'),sx,sy,ox,oy,dx=0,dy=0,raf=0;
 function apply(){raf=0;el.style.transform='translate('+dx+'px,'+dy+'px)'}
 bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||el.classList.contains('max'))return;
@@ -635,15 +716,12 @@ e.preventDefault();clearShellSelection();sx=e.clientX;sy=e.clientY;ox=el.offsetL
 el.style.zIndex=++zTop;el.classList.add('dragging');document.body.classList.add('dragging');
 try{bar.setPointerCapture(e.pointerId)}catch(_){}});
 let snapZone=null;
-function snapRect(z){let W=innerWidth,H=innerHeight-40;return z==='left'?{x:0,y:0,w:Math.floor(W/2),h:H}:z==='right'?{x:Math.ceil(W/2),y:0,w:Math.floor(W/2),h:H}:z==='top'?{x:0,y:0,w:W,h:H}:null}
-function showSnap(z){snapZone=z;let g=$('winsnap');if(!z){g.style.display='none';return}
-let r=snapRect(z);g.style.display='block';g.style.left=r.x+'px';g.style.top=r.y+'px';g.style.width=r.w+'px';g.style.height=r.h+'px'}
 bar.addEventListener('pointermove',e=>{if(sx===undefined)return;e.preventDefault();clearShellSelection();
 dx=Math.max(-ox,e.clientX-sx);dy=Math.max(-oy,e.clientY-sy);
 /* Aero Snap preview (Andrew Dec 30): drag titlebar to left/right/top
    edge shows outline of where window will snap; drag away hides it
    and normal dragging resumes. Release on edge applies snap. */
-showSnap(e.clientY<=4?'top':e.clientX<=4?'left':e.clientX>=innerWidth-5?'right':null);
+snapZone=windowSnapZone(ox+dx,oy+dy,el.offsetWidth);showSnapGhost(snapZone);
 if(!raf)raf=requestAnimationFrame(apply)});
 function endDrag(){if(sx===undefined)return;sx=undefined;clearShellSelection();
 if(raf){cancelAnimationFrame(raf);raf=0}
@@ -652,16 +730,11 @@ if(raf){cancelAnimationFrame(raf);raf=0}
    style recalc as the commit made the window animate from its old spot
    while the transform vanished instantly — a shake opposite the drag,
    then a snap. Force a reflow while transition:none still applies. */
-let zone=snapZone;showSnap(null);
+let zone=snapZone;snapZone=null;showSnapGhost(null);
 el.style.transform='';
-if(zone){let inst=instances.get(id);
-if(inst&&!el.classList.contains('max'))inst.prev={l:ox+'px',t:oy+'px',w:el.offsetWidth+'px',h:el.offsetHeight+'px'};
-if(zone==='top'){el.classList.add('max');el.style.left='0px';el.style.top='0px';el.style.width='100%';el.style.height='100%';
-let btn=el.querySelector('[data-w=max]');if(btn){btn.textContent='❐';btn.dataset.tip='Restore Down';btn.setAttribute('aria-label','Restore Down')}}
-else{let r=snapRect(zone);el.classList.remove('max');el.style.left=r.x+'px';el.style.top=r.y+'px';el.style.width=r.w+'px';el.style.height=r.h+'px';
-let btn=el.querySelector('[data-w=max]');if(btn){btn.textContent='▢';btn.dataset.tip='Maximize';btn.setAttribute('aria-label','Maximize')}}
-void el.offsetWidth;el.classList.remove('dragging');document.body.classList.remove('dragging');
-if(zone!=='top')saveGeometry(el,id);renderTaskbar();return}
+if(zone){void el.offsetWidth;document.body.classList.remove('dragging');
+applySnap(id,zone,{l:ox+'px',t:oy+'px',w:el.offsetWidth+'px',h:el.offsetHeight+'px'});
+if(zone==='left'||zone==='right')showSnapAssist(id,zone==='left'?'right':'left');return}
 el.style.left=(ox+dx)+'px';el.style.top=(oy+dy)+'px';
 void el.offsetWidth;
 el.classList.remove('dragging');document.body.classList.remove('dragging');
