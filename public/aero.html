@@ -17,6 +17,7 @@ button{font:inherit;cursor:pointer}
 .em{display:inline-flex;align-items:center;justify-content:center;line-height:1;transform:translateY(-.07em)}
 .dicon .ic{font-size:48px;line-height:1;height:54px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 4px 5px rgba(0,26,60,.55))}
 .dicon .lb{line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#winsnap{position:fixed;display:none;pointer-events:none;z-index:57;border:2px solid rgba(190,230,255,.95);border-radius:8px;background:rgba(90,170,255,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55),0 0 24px rgba(70,150,255,.45);transition:left .12s,top .12s,width .12s,height .12s}
 #snapghost{position:absolute;width:88px;height:104px;border:1.5px dashed rgba(255,255,255,.9);border-radius:6px;background:rgba(51,153,255,.28);display:none;pointer-events:none;z-index:1}
 .dicon.off{opacity:.55}.dicon.off .ic{filter:grayscale(.8) drop-shadow(0 4px 5px rgba(0,26,60,.5))}
 .dot{width:8px;height:8px;border-radius:50%;margin:3px auto 0;border:1px solid rgba(255,255,255,.95);box-shadow:0 1px 3px rgba(0,30,60,.6)}
@@ -449,7 +450,7 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 <div class="left"><div id="startlist"></div><button id="allprog">All Services<span class="arr">▶</span></button></div>
 </div>
 <div id="searchbar"><input id="q" placeholder="Search programs and files" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false"></div></div>
-<div id="ctx"></div><div id="peek" role="button" aria-label="Window preview"></div><div id="dragshield"></div>
+<div id="winsnap"></div><div id="ctx"></div><div id="peek" role="button" aria-label="Window preview"></div><div id="dragshield"></div>
 <div id="clockfly" role="dialog" aria-label="Calendar and clock"><div class="cf-panel">
 <div class="cf-cal"><div class="cf-head"><button class="cf-nav" id="cf-prev" aria-label="Previous month" title="Previous month">&#9664;</button><button id="cf-title" title="Back to current month"></button><button class="cf-nav" id="cf-next" aria-label="Next month" title="Next month">&#9654;</button></div>
 <div class="cf-dow"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div><div id="cf-grid"></div></div>
@@ -486,6 +487,13 @@ const instances=new Map();let zTop=20,foreground=null;let mru=[];
    raise goes through here so foreground, MRU, z-index and the taskbar
    can never disagree. */
 function bringToFront(id){let inst=instances.get(id);if(!inst)return;
+/* Process Info is modal to Task Manager (Andrew Dec 30): one info
+   window, layered on Task Manager; clicking Task Manager while it
+   is open brings the info window forward instead of burying it. */
+if(id==='__taskmgr'){let pi=[...instances.keys()].find(x=>x.startsWith('__procinfo'));
+if(pi){let pinst=instances.get(pi);inst.el.classList.remove('hidden','closing','minimizing');
+pinst.el.classList.remove('hidden','closing','minimizing');
+inst.el.style.zIndex=++zTop;pinst.el.style.zIndex=++zTop;foreground=pi;touchMRU(pi);renderTaskbar();return}}
 clearShowDeskRestore();
 foreground=id;touchMRU(id);
 inst.el.classList.remove('hidden','closing','minimizing');inst.el.style.zIndex=++zTop;
@@ -541,11 +549,16 @@ function closeInstance(id){let inst=instances.get(id);if(!inst)return;
 dropFromShowDeskRestore(id);
 if(peekId===id)hidePeek();
 if(inst.timer){clearInterval(inst.timer);inst.timer=null}
-if(id==='__taskmgr'){clearInterval(tmTimer);tmTimer=null}
+if(id==='__taskmgr'){clearInterval(tmTimer);tmTimer=null;
+[...instances.keys()].filter(x=>x.startsWith('__procinfo')).forEach(x=>closeInstance(x))}
+if(id.startsWith('__procinfo')&&instances.has('__taskmgr'))setTimeout(()=>bringToFront('__taskmgr'),0);
 instances.delete(id);mru=mru.filter(x=>x!==id);if(foreground===id)foreground=mru.find(x=>instances.has(x))||null;renderTaskbar();
 if(isPhone()&&!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
 setTimeout(()=>inst.el.remove(),270)}else inst.el.remove()}
 function minimizeInstance(id){let inst=instances.get(id);if(!inst)return;
+if(id==='__taskmgr'){let pi=[...instances.values()].find(x=>x.s.id.startsWith('__procinfo'));
+if(pi)pi.el.classList.add('hidden')}
+if(id.startsWith('__procinfo')){inst.el.classList.add('hidden');foreground='__taskmgr';renderTaskbar();return}
 dropFromShowDeskRestore(id);
 if(foreground===id)foreground=null;
 if(isPhone()){if(!inst.el.classList.contains('hidden')){inst.el.classList.add('closing');
@@ -614,8 +627,16 @@ bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||el.classL
 sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;dx=0;dy=0;
 el.style.zIndex=++zTop;el.classList.add('dragging');document.body.classList.add('dragging');
 try{bar.setPointerCapture(e.pointerId)}catch(_){}});
+let snapZone=null;
+function snapRect(z){let W=innerWidth,H=innerHeight-40;return z==='left'?{x:0,y:0,w:Math.floor(W/2),h:H}:z==='right'?{x:Math.ceil(W/2),y:0,w:Math.floor(W/2),h:H}:z==='top'?{x:0,y:0,w:W,h:H}:null}
+function showSnap(z){snapZone=z;let g=$('winsnap');if(!z){g.style.display='none';return}
+let r=snapRect(z);g.style.display='block';g.style.left=r.x+'px';g.style.top=r.y+'px';g.style.width=r.w+'px';g.style.height=r.h+'px'}
 bar.addEventListener('pointermove',e=>{if(sx===undefined)return;
 dx=Math.max(-ox,e.clientX-sx);dy=Math.max(-oy,e.clientY-sy);
+/* Aero Snap preview (Andrew Dec 30): drag titlebar to left/right/top
+   edge shows outline of where window will snap; drag away hides it
+   and normal dragging resumes. Release on edge applies snap. */
+showSnap(e.clientY<=4?'top':e.clientX<=4?'left':e.clientX>=innerWidth-5?'right':null);
 if(!raf)raf=requestAnimationFrame(apply)});
 function endDrag(){if(sx===undefined)return;sx=undefined;
 if(raf){cancelAnimationFrame(raf);raf=0}
@@ -624,7 +645,17 @@ if(raf){cancelAnimationFrame(raf);raf=0}
    style recalc as the commit made the window animate from its old spot
    while the transform vanished instantly — a shake opposite the drag,
    then a snap. Force a reflow while transition:none still applies. */
-el.style.left=(ox+dx)+'px';el.style.top=(oy+dy)+'px';el.style.transform='';
+let zone=snapZone;showSnap(null);
+el.style.transform='';
+if(zone){let inst=instances.get(id);
+if(inst&&!el.classList.contains('max'))inst.prev={l:ox+'px',t:oy+'px',w:el.offsetWidth+'px',h:el.offsetHeight+'px'};
+if(zone==='top'){el.classList.add('max');el.style.left='0px';el.style.top='0px';el.style.width='100%';el.style.height='100%';
+let btn=el.querySelector('[data-w=max]');if(btn){btn.textContent='❐';btn.dataset.tip='Restore Down';btn.setAttribute('aria-label','Restore Down')}}
+else{let r=snapRect(zone);el.classList.remove('max');el.style.left=r.x+'px';el.style.top=r.y+'px';el.style.width=r.w+'px';el.style.height=r.h+'px';
+let btn=el.querySelector('[data-w=max]');if(btn){btn.textContent='▢';btn.dataset.tip='Maximize';btn.setAttribute('aria-label','Maximize')}}
+void el.offsetWidth;el.classList.remove('dragging');document.body.classList.remove('dragging');
+if(zone!=='top')saveGeometry(el,id);renderTaskbar();return}
+el.style.left=(ox+dx)+'px';el.style.top=(oy+dy)+'px';
 void el.offsetWidth;
 el.classList.remove('dragging');document.body.classList.remove('dragging');
 if(dx||dy)saveGeometry(el,id)}
@@ -712,10 +743,10 @@ let g=$('snapghost');if(g)g.style.display='none';
 if(moved)renderDesktop()/* release: re-alphabetize into grid cells */}
 el.addEventListener('pointerup',drop);
 el.addEventListener('pointercancel',drop)}
-function renderTaskbar(){let ids=[...state.pins,...[...instances.keys()].filter(id=>!state.pins.includes(id))];
+function renderTaskbar(){let ids=[...state.pins,...[...instances.keys()].filter(id=>!state.pins.includes(id)&&!id.startsWith('__procinfo'))];
 $('pins').innerHTML=ids.map(id=>{let s=(instances.get(id)||{}).s||byId(id);if(!s)return'';
 /* Open apps get the Win7 hover preview instead of a native tooltip. */
-return`<button class="tbtn ${instances.has(id)?'opened':''} ${foreground===id?'active':''}" data-id="${id}" ${instances.has(id)?'':`title="${esc(s.name)}"`}><span class="em">${esc(s.icon||'🧩')}</span><span class="run"></span></button>`}).join('');
+return`<button class="tbtn ${instances.has(id)?'opened':''} ${(foreground===id||(id==='__taskmgr'&&String(foreground||'').startsWith('__procinfo')))?'active':''}" data-id="${id}" ${instances.has(id)?'':`title="${esc(s.name)}"`}><span class="em">${esc(s.icon||'🧩')}</span><span class="run"></span></button>`}).join('');
 document.querySelectorAll('.tbtn').forEach(b=>{let s=(instances.get(b.dataset.id)||{}).s||byId(b.dataset.id);
 b.onclick=()=>{hidePeek();closeClockFlyout();if(s.id==='__taskmgr'){if(foreground===s.id)minimizeInstance(s.id);else openTaskManager()}else if(foreground===s.id&&instances.has(s.id)&&!isPhone())minimizeInstance(s.id);else if(instances.has(s.id))openInstance(s);else launch(s)};
 b.oncontextmenu=e=>{e.preventDefault();hidePeek();if(s.id==='__taskmgr'){let c=$('ctx');c.innerHTML='<button data-a="open">Task Manager</button><button data-a="close">Close window</button>';c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-210)+'px';c.style.top=Math.max(4,innerHeight-84)+'px';c.querySelectorAll('button').forEach(x=>x.onclick=()=>{c.style.display='none';x.dataset.a==='open'?openTaskManager():closeInstance(s.id)})}else if(instances.has(s.id)&&!byId(s.id)){let c=$('ctx');c.innerHTML='<button data-a="close">Close window</button>';c.style.display='block';c.style.left=Math.min(e.clientX,innerWidth-210)+'px';c.style.top=Math.max(4,innerHeight-84)+'px';c.querySelector('button').onclick=()=>{c.style.display='none';closeInstance(s.id)}}else showCtx(e.clientX,e.clientY-10,s)};
@@ -1358,7 +1389,7 @@ try{let r=await fetch('/api/taskmgr/proc?pid='+pid,{cache:'no-store'});
 let d=await r.json();
 if(!instances.has(id))return;
 if(!r.ok||!d.ok){body.innerHTML='<p>Process '+pid+' has ended.</p>';return}
-let rows=[['Name',d.name],['PID',d.pid],['State',d.state_label+' ('+d.state+')'],
+let rows=[['What it does',d.description||'Background process on the NUC'],['Name',d.name],['PID',d.pid],['State',d.state_label+' ('+d.state+')'],
 ['User',d.user],['CPU',d.cpu.toFixed(1)+'%'],['CPU time',fmtRuntime(d.cpu_time)],
 ['Memory',fmtMB(d.mem)+' (virtual '+fmtMB(d.vsize)+')'],
 ['Threads',d.threads],['Parent',d.ppid?(d.parent_name+' ('+d.ppid+')'):'—'],
@@ -1370,7 +1401,8 @@ body.innerHTML='<div class="kv">'+rows.map(r=>'<span>'+esc(r[0])+'</span><b>'+es
 catch(e){if(instances.has(id))body.innerHTML='<p>Could not load process info.</p>'}}
 function openProcInfo(pid,name){clearShowDeskRestore();let id='__procinfo-'+pid;
 let existing=instances.get(id);
-if(existing){openInstance(existing.s);refreshProcInfo(id);return}
+if(existing){bringToFront(id);refreshProcInfo(id);return}
+[...instances.keys()].filter(x=>x.startsWith('__procinfo')).forEach(x=>closeInstance(x));
 let s={id,name:'Process Info — '+(name||pid),icon:'ℹ️'};
 let el=document.createElement('div');el.className='win';el.dataset.id=id;
 let n=instances.size;

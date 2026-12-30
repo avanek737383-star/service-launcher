@@ -420,6 +420,35 @@ def taskmgr():
 
 _STATE_LABELS={'R':'Running','S':'Sleeping','D':'Disk sleep','Z':'Zombie',
                'T':'Stopped','t':'Tracing stop','X':'Dead','I':'Idle'}
+def _proc_description(name,cmdline,parent_name):
+    """Plain-English job of a process (Andrew Dec 30): what it is
+    helping with, not just raw /proc fields."""
+    c=(cmdline or '').lower(); n=(name or '').lower()
+    rules=[
+      ('service-launcher/server.py','Runs this Aero Launcher desktop — windows, Start menu, taskbar and service list.'),
+      ('vm-stream','Serves the Windows VM stream page and relays its display.'),
+      ('cloud-gaming','Runs Cloud Gaming / Modern Android streaming and control.'),
+      ('porch','Porch camera recording, vehicle snapshots or speed tracking.'),
+      ('go2rtc','Relays camera video streams to viewers and recorders.'),
+      ('ffmpeg','Records or converts video/audio (camera or media job).'),
+      ('ollama','Runs local AI models for chat/scam/dashboard features.'),
+      ('xmrig','Mining Monero in the background for the fleet wallet.'),
+      ('tailscaled','Tailscale VPN — keeps this machine reachable on your private network.'),
+      ('sshd','SSH server — lets you/Muse log in remotely.'),
+      ('supervise-daemon','Supervisor that keeps Aero/NUC services running and restarts them if they die.'),
+      ('jellyfin','Jellyfin media server streaming your library.'),
+      ('qbittorrent','Torrent client downloading/seeding files.'),
+      ('python','A Python service or script running on the NUC.'),
+      ('node','A Node.js service or script running on the NUC.'),
+      ('firefox','Firefox browser (headless testing or a page session).'),
+      ('chrom','Chrome/Chromium browser session.'),
+    ]
+    for k,v in rules:
+        if k in c or k in n: return v
+    if n.startswith('kworker') or n.startswith('ksoftirq') or n.startswith('migration'):
+        return 'Linux kernel worker handling hardware/system housekeeping.'
+    return 'Background process on the NUC'+(f', started by {parent_name}.' if parent_name else '.')
+
 def taskmgr_proc(pid):
     """Process Info for one PID (Andrew Dec 27 2026): read-only /proc
     detail for the Task Manager Info window. No kill/end-process path
@@ -477,7 +506,8 @@ def taskmgr_proc(pid):
                 'mem':rss*page,'vsize':vsize,'threads':threads,
                 'ppid':ppid,'parent_name':parent_name,
                 'priority':priority,'nice':nice,
-                'runtime':round(runtime,1),'started':started}
+                'runtime':round(runtime,1),'started':started,
+                'description':_proc_description(comm,cmdline,parent_name)}
     except Exception:
         return None
 
