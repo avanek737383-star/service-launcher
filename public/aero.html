@@ -268,14 +268,6 @@ box-shadow:-6px 0 24px rgba(4,32,72,.45),inset 1px 0 0 rgba(255,255,255,.7)}
 .pinst{position:absolute;inset:env(safe-area-inset-top,0px) 0 68px 0;z-index:30;background:#fff;transform-origin:50% 92%;
 transition:transform .28s cubic-bezier(.22,.9,.3,1),opacity .24s ease,border-radius .28s ease}
 .pinst{overflow:hidden}.pinst iframe{width:100%;max-width:100%;height:100%;border:0;display:block}
-/* Rotate between Recents/Home (Andrew Dec 30, 2026): the open app
-   fills the area under the iOS clock and above/left of the navbar,
-   rotated landscape<->portrait in place. iOS Safari will not lock
-   orientation for us, so the app element itself rotates; navbar and
-   clock stay upright and reachable. Geometry vars are set in JS from
-   the real app-area size on toggle/resize. */
-body.phone-rotated #phone .pinst{inset:auto;left:var(--rot-left,0);top:var(--rot-top,0);width:var(--rot-w,100%);height:var(--rot-h,100%);transform:rotate(90deg);transform-origin:center}
-#pnav button[aria-pressed="true"]{background:radial-gradient(ellipse at center,rgba(255,255,255,.5),rgba(140,205,255,.25) 55%,rgba(140,205,255,0) 78%)}
 .pinst.launching{transform:scale(.55) translateY(9%);opacity:0;border-radius:28px;overflow:hidden}
 .pinst.closing{transform:scale(.55) translateY(9%);opacity:0;border-radius:28px;overflow:hidden;pointer-events:none}
 #phone-awake{position:absolute;top:calc(env(safe-area-inset-top,0px) + 28px);right:12px;z-index:45;
@@ -493,7 +485,7 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 <div id="pdots"></div>
 <div id="pdock" class="glass"></div>
 <button id="phone-awake" aria-label="Awake: keep screen on" title="Awake: keep screen on" aria-pressed="false"><span class="em">☀</span></button>
-<div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-rotate" aria-label="Rotate app" title="Rotate app" aria-pressed="false">⟳</button><button id="nav-home" aria-label="Home">○</button></div>
+<div id="pnav"><button id="nav-recents" aria-label="Recent apps">|||</button><button id="nav-home" aria-label="Home">○</button></div>
 <div id="psheet"><input id="pq" type="search" enterkeyhint="search" placeholder="Search services" autocomplete="off" autocapitalize="sentences" autocorrect="off" spellcheck="false"><div id="presults"></div></div>
 </div>
 
@@ -1312,11 +1304,8 @@ function clearNavPressed(){document.querySelectorAll('#pnav button.pressed').for
 document.querySelectorAll('#pnav button').forEach(b=>{let t,safety;b.addEventListener('pointerdown',()=>{clearTimeout(t);clearTimeout(safety);b.classList.add('pressed');safety=setTimeout(()=>b.classList.remove('pressed'),700)});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{clearTimeout(safety);t=setTimeout(()=>b.classList.remove('pressed'),180)}))});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)clearNavPressed()});
 addEventListener('blur',clearNavPressed);addEventListener('pagehide',clearNavPressed);addEventListener('focus',clearNavPressed);
-function layoutRotatedApp(){let landscape=innerWidth>innerHeight&&innerHeight<=500;let probe=document.createElement('div');probe.style.paddingTop='env(safe-area-inset-top,0px)';document.body.appendChild(probe);let top=parseFloat(getComputedStyle(probe).paddingTop)||0;probe.remove();let areaW=landscape?innerWidth-48:innerWidth;let areaH=landscape?innerHeight-top:innerHeight-68-top;let w=areaH,h=areaW;document.body.style.setProperty('--rot-w',w+'px');document.body.style.setProperty('--rot-h',h+'px');document.body.style.setProperty('--rot-left',((areaW-w)/2)+'px');document.body.style.setProperty('--rot-top',(top+(areaH-h)/2)+'px')}
-function setPhoneRotated(on){document.body.classList.toggle('phone-rotated',on);$('nav-rotate').setAttribute('aria-pressed',String(on));try{localStorage.setItem('aero-phone-rotated',on?'1':'0')}catch(e){}layoutRotatedApp()}
-$('nav-rotate').onclick=()=>setPhoneRotated(!document.body.classList.contains('phone-rotated'));
-addEventListener('resize',layoutRotatedApp);addEventListener('orientationchange',()=>setTimeout(layoutRotatedApp,250));
-try{if(localStorage.getItem('aero-phone-rotated')==='1')setPhoneRotated(true)}catch(e){}
+/* Rotate button removed (Andrew Dec 31, 2026): phone nav is Recents + Home only. Clear the old persisted rotated state so an app left rotated has no stuck state. */
+try{localStorage.removeItem('aero-phone-rotated')}catch(e){}
 $('nav-home').onclick=()=>{closeSheet();setJiggle(false);backgroundAll();page=0;$('pgrid').classList.add('snap');renderPhone()};
 function recentsHTML(){let open=[...instances.values()];
 let head='<h4 style="margin:4px">Open now</h4>';
