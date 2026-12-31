@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v112' in sw and 'launcher-v78' not in sw
+assert 'launcher-v113' in sw and 'launcher-v78' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v112' in sw and 'launcher-v78' not in sw
+assert 'launcher-v113' in sw and 'launcher-v78' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v112' in sw and 'launcher-v78' not in sw
+assert 'launcher-v113' in sw and 'launcher-v78' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v112' in sw and 'launcher-v78' not in sw
+assert 'launcher-v113' in sw and 'launcher-v78' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v112' in sw and 'launcher-v78' not in sw
+assert 'launcher-v113' in sw and 'launcher-v78' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.67"
+assert open("VERSION").read().strip()=="1.1.68"
 # v1.1.62: inline Aero JS must parse (a dropped brace killed desktop/Start/right-click)
 import re as _re, subprocess as _sp, tempfile as _tf, os as _os
 _scripts=_re.findall(r"<script[^>]*>(.*?)</script>",open("public/aero.html").read(),_re.S)
@@ -520,7 +520,7 @@ _aero = open("public/aero.html").read()
 assert "nav-awake" not in _aero and "phone-awake" in _aero
 assert _aero.count("☀") == 1
 assert ".pinst.launching" in _aero and ".pinst.closing" in _aero
-assert "id=\"pnav\"" in _aero and "nav-recents" in _aero and "nav-home" in _aero and "nav-back" not in _aero and "#pnav button.pressed" in _aero and "justify-content:center;gap:28px" in _aero
+assert "id=\"pnav\"" in _aero and "nav-recents" in _aero and "nav-home" in _aero and "nav-back" not in _aero and "#pnav button.pressed" in _aero and "justify-content:space-between;gap:28px" in _aero
 assert "clearNavPressed" in _aero and "visibilitychange" in _aero and "#pnav button:active" not in _aero
 print("aero round3 ok")
 
@@ -909,5 +909,13 @@ print("ok v1.1.66 manifest ids")
 # v1.1.67 edge-to-edge app mode
 _aero=open("public/aero.html").read()
 assert "aero-edge" in _aero and "app-edge" in _aero
-assert "launcher-v112" in open("public/sw.js").read()
+assert "launcher-v113" in open("public/sw.js").read()
 print("ok v1.1.67 edge mode")
+
+# v1.1.68 phone nav spread (Andrew Dec 31 2026: Recents toward left
+# edge, Home toward right edge, more space between)
+_aero=open("public/aero.html").read()
+assert "#pnav{display:flex;justify-content:space-between" in _aero
+assert "flex-direction:column;justify-content:space-between" in _aero
+assert "launcher-v113" in open("public/sw.js").read()
+print("ok v1.1.68 nav spread")

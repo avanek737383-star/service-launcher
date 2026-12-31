@@ -207,10 +207,10 @@ body.dragging #dragshield{display:block}
 background:linear-gradient(180deg,rgba(210,238,255,.5),rgba(110,180,235,.38) 45%,rgba(30,85,150,.5));
 backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);
 border:1px solid rgba(255,255,255,.75);box-shadow:0 10px 30px rgba(4,32,72,.5),inset 0 1px 0 rgba(255,255,255,.85)}
-#pnav{display:flex;justify-content:center;gap:28px;align-items:center;
+#pnav{display:flex;justify-content:space-between;gap:28px;align-items:center;
 background:linear-gradient(180deg,rgba(160,215,250,.45),rgba(52,110,175,.55) 30%,rgba(14,48,96,.72));
 backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);
-border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -6px 24px rgba(4,32,72,.45),inset 0 1px 0 rgba(255,255,255,.7);padding:4px 0 max(calc(env(safe-area-inset-bottom,0px) - 24px),2px);position:relative;z-index:50}
+border-top:1px solid rgba(255,255,255,.85);box-shadow:0 -6px 24px rgba(4,32,72,.45),inset 0 1px 0 rgba(255,255,255,.7);padding:4px 6px max(calc(env(safe-area-inset-bottom,0px) - 24px),2px);position:relative;z-index:50}
 #pnav button{background:none;border:0;border-radius:24px;color:#e8f2fb;font-size:31px;font-weight:600;line-height:1;min-width:112px;min-height:50px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .12s ease,background .12s ease,box-shadow .12s ease,text-shadow .12s ease}
 #pnav button.pressed{transform:scale(.82);background:radial-gradient(ellipse at center,rgba(255,255,255,.55),rgba(140,205,255,.28) 55%,rgba(140,205,255,0) 78%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 0 18px rgba(150,215,255,.65);text-shadow:0 0 10px rgba(255,255,255,.95)}
 #psheet{position:absolute;inset:0;background:rgba(240,248,255,.97);z-index:40;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px}
@@ -254,7 +254,7 @@ body.force-desktop #phone{display:none!important}
    the cascade, so apps stopped short of the bottom and the sun hid
    under the rail (Andrew Dec 28 2026 Koi Pond screenshots). */
 #phone #pnav{position:absolute;top:0;right:0;bottom:0;width:calc(48px + env(safe-area-inset-right,0px));padding-right:env(safe-area-inset-right,0px);box-sizing:border-box;
-flex-direction:column;justify-content:center;gap:28px;padding:0;
+flex-direction:column;justify-content:space-between;gap:28px;padding:calc(env(safe-area-inset-top,0px) + 14px) env(safe-area-inset-right,0px) calc(env(safe-area-inset-bottom,0px) + 14px) 0;
 border-top:0;border-left:1px solid rgba(255,255,255,.85);
 background:linear-gradient(270deg,rgba(160,215,250,.45),rgba(52,110,175,.55) 30%,rgba(14,48,96,.72));
 box-shadow:-6px 0 24px rgba(4,32,72,.45),inset 1px 0 0 rgba(255,255,255,.7)}
