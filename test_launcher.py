@@ -708,7 +708,7 @@ assert '-webkit-touch-callout:none' in _aero and '.papp .ic,.papp .lb{pointer-ev
 _avm = next(s for s in r['services'] if s['id'] == 'android-vm')
 assert _avm['name'] == 'Modern Android VM' and _avm['port'] == 8531 and _avm['path'] == '/'  # standalone Dec 28, 2026
 assert any(s['id'] == 'windows-vm' for s in r['services'])
-assert len(r["services"]) == 58
+assert len(r["services"]) == 59
 print("aero hitbox + android-vm ok")
 
 # aero phone layout round (Andrew Dec 27 2026): bigger nav glyphs visible
