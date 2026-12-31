@@ -298,12 +298,10 @@ background:linear-gradient(180deg,rgba(255,240,180,.75),rgba(215,160,40,.6))}
 .tm .w7btn:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd,#d9f0fc 45%,#bee6fd 50%,#a7d9f5)}
 .tm .w7btn:disabled{color:#8d8d8d;border-color:#b5b5b5;background:#f4f4f4;box-shadow:none}
 .tm .statusbar{display:flex;gap:18px;padding:4px 10px;border-top:1px solid #d5d5d5;background:#f0f0f0;font-variant-numeric:tabular-nums}
-.tm .perf{display:flex;gap:18px;flex-wrap:wrap}
+.tm .perf{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:18px;align-items:start}.tm .perfmain{display:flex;flex-direction:column;gap:14px;min-width:0}.tm .perfrow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center}.tm .perfval{font-size:26px;font-weight:600;line-height:1.05}.tm .perfsub{color:#555;font-size:11px;margin-top:3px}.tm .perfgraph{width:100%;height:120px}.tm .kv{font-size:12px}@media(max-width:640px){.tm .perf{grid-template-columns:1fr}.tm .perfrow{grid-template-columns:78px minmax(0,1fr)}}
 .tm .big{font-size:26px;font-weight:600}
 .tm .lbl{color:#444;margin-bottom:2px}
 .tm canvas{background:#000;border:1px solid #888;display:block}
-.tm .meter{width:150px;height:14px;border:1px solid #888;background:#fff;position:relative}
-.tm .meter i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#7ee787,#2ea043)}
 .tm .kv{display:grid;grid-template-columns:auto auto;gap:2px 14px}
 .tm .kv b{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .tm .statusbar{justify-content:center;text-align:center}
@@ -1376,7 +1374,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePeek()});
 
 /* ---------- Task Manager (Win7, real NUC stats) ---------- */
 const TASKMGR={id:'__taskmgr',name:'Windows Task Manager',icon:'📊'};
-let tmTimer=null,tmHist=[],tmTab='perf',tmData=null,tmSelPid=null;
+let tmTimer=null,tmHist=[],tmMemHist=[],tmTab='perf',tmData=null,tmSelPid=null;
 function openTaskManager(){closeStart();clearShowDeskRestore();let inst=instances.get(TASKMGR.id);
 if(inst){openInstance(TASKMGR);return}
 let el=document.createElement('div');el.className='win';let n=instances.size;
@@ -1413,7 +1411,7 @@ async function tmPoll(){let inst=instances.get(TASKMGR.id);
 if(!inst){clearInterval(tmTimer);tmTimer=null;return}
 if(inst.el.classList.contains('hidden'))return;
 try{tmData=await fetch('/api/taskmgr',{cache:'no-store'}).then(r=>r.json());
-if(tmData&&tmData.ok){tmHist.push(tmData.cpu);if(tmHist.length>60)tmHist.shift();tmRender()}}
+if(tmData&&tmData.ok){tmHist.push(tmData.cpu);if(tmHist.length>60)tmHist.shift();tmMemHist.push(100*tmData.mem_used/tmData.mem_total);if(tmMemHist.length>60)tmMemHist.shift();tmRender()}}
 catch(e){}}
 function fmtMB(b){return (b/1048576).toLocaleString(undefined,{maximumFractionDigits:0})+' MB'}
 function fmtUp(s){let d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60);
@@ -1452,12 +1450,9 @@ tmSelPid=+tr.dataset.pid;
 page.querySelectorAll('tr[data-pid]').forEach(x=>x.classList.toggle('selrow',x===tr));
 showProcCtx(e.clientX,e.clientY,+tr.dataset.pid,tr.dataset.name)}})}
 else{let memPct=Math.round(100*d.mem_used/d.mem_total);
-page.innerHTML='<div class="perf"><div><div class="lbl">CPU Usage</div><div class="big">'+Math.round(d.cpu)+'%</div>'
-+'<div class="meter"><i style="width:'+Math.min(100,d.cpu)+'%"></i></div>'
-+'<div class="lbl" style="margin-top:10px">Memory</div><div class="big">'+(d.mem_used/1073741824).toFixed(2)+' GB</div>'
-+'<div class="meter"><i style="width:'+memPct+'%"></i></div></div>'
-+'<div><div class="lbl">CPU Usage History</div><canvas id="tmgraph" width="360" height="120"></canvas>'
-+'<div class="lbl" style="margin-top:6px">Per-core: '+d.cores.map(c=>Math.round(c)+'%').join(' · ')+'</div></div>'
+page.innerHTML='<div class="perf"><div class="perfmain">'
++'<div><div class="lbl">CPU Usage History</div><div class="perfrow"><div><div class="perfval">'+Math.round(d.cpu)+'%</div><div class="perfsub">Per-core: '+d.cores.map(c=>Math.round(c)+'%').join(' · ')+'</div></div><canvas id="tmgraph" class="perfgraph" width="520" height="120"></canvas></div></div>'
++'<div><div class="lbl">Memory Usage History</div><div class="perfrow"><div><div class="perfval">'+memPct+'%</div><div class="perfsub">'+(d.mem_used/1073741824).toFixed(2)+' GB used</div></div><canvas id="tmmemgraph" class="perfgraph" width="520" height="120"></canvas></div></div></div>'
 +'<div class="kv"><span>Host</span><b>'+esc(d.host)+'</b>'
 +'<span>Physical Memory</span><b>'+fmtMB(d.mem_total)+'</b>'
 +'<span>Available</span><b>'+fmtMB(d.mem_avail)+'</b>'
@@ -1467,13 +1462,14 @@ page.innerHTML='<div class="perf"><div><div class="lbl">CPU Usage</div><div clas
 +'<span>Up Time</span><b>'+fmtUp(d.uptime)+'</b>'
 +'<span>Load</span><b>'+d.load.map(x=>x.toFixed(2)).join(' ')+'</b>'
 +'<span>Network ↓ / ↑</span><b>'+fmtMB(d.net.rx)+'/s · '+fmtMB(d.net.tx)+'/s</b></div></div>';
-let cv=page.querySelector('#tmgraph');if(cv){let g=cv.getContext('2d');
-g.fillStyle='#000';g.fillRect(0,0,360,120);g.strokeStyle='rgba(0,120,0,.55)';g.lineWidth=1;
-for(let x=0;x<=360;x+=30){g.beginPath();g.moveTo(x+.5,0);g.lineTo(x+.5,120);g.stroke()}
-for(let y=0;y<=120;y+=20){g.beginPath();g.moveTo(0,y+.5);g.lineTo(360,y+.5);g.stroke()}
+function drawTmGraph(id,hist){let cv=page.querySelector(id);if(!cv)return;let g=cv.getContext('2d'),W=cv.width,H=cv.height;
+g.fillStyle='#000';g.fillRect(0,0,W,H);g.strokeStyle='rgba(0,120,0,.55)';g.lineWidth=1;
+for(let x=0;x<=W;x+=40){g.beginPath();g.moveTo(x+.5,0);g.lineTo(x+.5,H);g.stroke()}
+for(let y=0;y<=H;y+=20){g.beginPath();g.moveTo(0,y+.5);g.lineTo(W,y+.5);g.stroke()}
 g.strokeStyle='#00ff00';g.lineWidth=1.6;g.beginPath();
-tmHist.forEach((v,i)=>{let x=360-(tmHist.length-1-i)*6,y=118-Math.min(100,v)/100*116;
-i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}}}
+hist.forEach((v,i)=>{let x=W-(hist.length-1-i)*(W/59),y=(H-2)-Math.min(100,v)/100*(H-4);
+i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+drawTmGraph('#tmgraph',tmHist);drawTmGraph('#tmmemgraph',tmMemHist)}
 
 /* Process Info (Andrew Dec 27): right-click a Processes row -> Win7
    context menu -> Info opens a closable Aero sub-window with live
