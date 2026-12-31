@@ -253,13 +253,13 @@ body.force-desktop #phone{display:none!important}
    without that, the base inset (bottom:68px) and awake position won
    the cascade, so apps stopped short of the bottom and the sun hid
    under the rail (Andrew Dec 28 2026 Koi Pond screenshots). */
-#phone #pnav{position:absolute;top:0;right:0;bottom:0;width:48px;
+#phone #pnav{position:absolute;top:0;right:0;bottom:0;width:calc(48px + env(safe-area-inset-right,0px));padding-right:env(safe-area-inset-right,0px);box-sizing:border-box;
 flex-direction:column;justify-content:center;gap:28px;padding:0;
 border-top:0;border-left:1px solid rgba(255,255,255,.85);
 background:linear-gradient(270deg,rgba(160,215,250,.45),rgba(52,110,175,.55) 30%,rgba(14,48,96,.72));
 box-shadow:-6px 0 24px rgba(4,32,72,.45),inset 1px 0 0 rgba(255,255,255,.7)}
 #phone #pnav button{min-width:0;width:44px;min-height:56px;font-size:24px}
-#phone .pinst{inset:env(safe-area-inset-top,0px) 48px 0 0}
+#phone .pinst{inset:env(safe-area-inset-top,0px) calc(48px + env(safe-area-inset-right,0px)) 0 0}
 #phone .psearch{margin-right:118px}
 #phone #phone-awake{top:6px;right:60px;width:40px;height:40px}
 .ppage{padding-right:66px}
@@ -460,6 +460,26 @@ body{background-color:#04101f;background-image:linear-gradient(180deg,rgba(2,12,
 #cf-analog .tick{stroke:#6d9cc4}#cf-analog .tick.major{stroke:#dceefc}#cf-analog .num{fill:#dceefc}
 #cf-analog .hand{stroke:#eaf6ff}#cf-analog .sh{stroke:#ff8a66}#cf-analog .pin{fill:#eaf6ff}
 #cf-digital{color:#eaf6ff}#cf-date{color:#a8d2f2}#cf-tz{color:#7fa8c9}
+}
+
+/* Edge-to-edge app mode (Andrew Dec 31, 2026): an app (Windows VM
+   Full tile) asks via postMessage for every pixel; the phone nav
+   floats translucent over the app instead of reserving its bar,
+   Recents/Home stay tappable, awake sun fades back. Home/Recents
+   or the app asking again exits. */
+body.app-edge #phone .pinst,body.app-edge .pinst{inset:0!important}
+body.app-edge #pnav{position:absolute;left:50%;right:auto;top:auto;
+bottom:calc(env(safe-area-inset-bottom,0px) + 8px);transform:translateX(-50%);
+width:auto;flex-direction:row;gap:6px;padding:2px 10px;border:1px solid rgba(255,255,255,.35);
+border-radius:999px;background:rgba(10,30,60,.38);opacity:.55;z-index:60;
+backdrop-filter:blur(12px) saturate(1.4);-webkit-backdrop-filter:blur(12px) saturate(1.4);
+box-shadow:0 6px 24px rgba(4,32,72,.4);transition:opacity .25s ease}
+body.app-edge #pnav:active,body.app-edge #pnav:focus-within{opacity:1}
+body.app-edge #pnav button{min-width:64px;width:auto;min-height:40px;font-size:22px}
+body.app-edge #phone-awake{opacity:.45;transform:scale(.82)}
+@media (orientation:landscape) and (max-height:500px){
+body.app-edge #pnav{left:auto;right:calc(env(safe-area-inset-right,0px) + 8px);
+bottom:8px;transform:none;flex-direction:row}
 }
 </style></head><body>
 <div id="status"></div>
@@ -1566,4 +1586,16 @@ if(c&&c.services&&c.services.length){services=c.services;state={...state,...c.st
 else{let st=$('status');st.textContent='Loading services…';st.style.display='block'}}catch(e){}
 load().then(()=>{let demo=params.get('demo');
 if(demo)demo.split(',').forEach(id=>{id=id.trim();if(id==='taskmgr'){openTaskManager();tmTab='procs';tmPoll()}else if(id.startsWith('procinfo:'))openProcInfo(+id.slice(9));else{let s=byId(id);if(s)openInstance(s)}})});
+
+/* Edge-to-edge: app postMessage {type:'aero-edge',on} floats the
+   nav over the app (see CSS). Leaving via Home/Recents clears it
+   and tells the app, so its rail un-floats too. */
+function setAppEdge(on){
+document.body.classList.toggle('app-edge',!!on);
+if(!on)document.querySelectorAll('.pinst iframe').forEach(f=>{
+try{f.contentWindow.postMessage({type:'aero-edge-exit'},'*')}catch(e){}})}
+addEventListener('message',e=>{
+if(e.data&&e.data.type==='aero-edge')setAppEdge(!!e.data.on)});
+['nav-home','nav-recents'].forEach(id=>{
+$(id).addEventListener('click',()=>{if(document.body.classList.contains('app-edge'))setAppEdge(false)})});
 </script></body></html>
