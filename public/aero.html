@@ -24,9 +24,16 @@ button{font:inherit;cursor:pointer}
 #snaplayout .sl-row{display:flex;gap:8px}
 .sl-opt{width:76px;padding:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);border-radius:8px;color:#fff;font-size:11px}
 .sl-opt:hover,.sl-opt:focus-visible{background:rgba(255,255,255,.34);outline:2px solid rgba(190,230,255,.95)}
-.sl-diagram{position:relative;height:44px;border:1.5px solid rgba(255,255,255,.85);border-radius:4px;margin-bottom:5px;background:rgba(10,60,110,.35);overflow:hidden}
+.sl-diagram{display:block;position:relative;height:44px;border:1.5px solid rgba(255,255,255,.85);border-radius:4px;margin-bottom:5px;background:rgba(10,60,110,.35);overflow:hidden}
 .sl-diagram i{position:absolute;top:0;bottom:0;background:linear-gradient(180deg,rgba(190,230,255,.95),rgba(90,170,255,.85))}
 .sl-diagram .l{left:0;width:50%}.sl-diagram .r{right:0;width:50%}.sl-diagram .f{left:0;width:100%}
+.sl-pipe{position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:rgba(255,255,255,.95);box-shadow:0 0 3px rgba(0,36,84,.8);z-index:2}
+.sl-arrow{position:absolute;top:50%;height:3px;margin-top:-1.5px;background:#fff;border-radius:2px;z-index:3;filter:drop-shadow(0 1px 2px rgba(0,36,84,.9))}
+.sl-arrow:before{content:"";position:absolute;top:50%;border-top:6px solid transparent;border-bottom:6px solid transparent;transform:translateY(-50%)}
+.sl-arrow.al{left:7px;right:50%}.sl-arrow.al:before{left:-1px;border-right:9px solid #fff}
+.sl-arrow.ar{left:50%;right:7px}.sl-arrow.ar:before{right:-1px;border-left:9px solid #fff}
+.sl-arrow.af{left:12%;right:12%}.sl-arrow.af:before{left:-1px;border-right:9px solid #fff}
+.sl-arrow.af:after{content:"";position:absolute;top:50%;right:-1px;border-top:6px solid transparent;border-bottom:6px solid transparent;border-left:9px solid #fff;transform:translateY(-50%)}
 #snapassist{position:fixed;display:none;z-index:79;background:rgba(8,40,78,.28);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 #snapassist.show{display:block}
 #snapassist .sa-box{position:absolute;inset:28px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
@@ -673,9 +680,9 @@ snapLayoutHideTimer=setTimeout(hideSnapLayout,260)}
 function showSnapLayout(id,btn){if(isPhone())return;let inst=instances.get(id);if(!inst)return;
 snapLayoutFor=id;let p=$('snaplayout');
 p.innerHTML='<div class="sl-title">Snap layout</div><div class="sl-row">'
-+'<button class="sl-opt" data-zone="left"><span class="sl-diagram"><i class="l"></i></span>Left half</button>'
-+'<button class="sl-opt" data-zone="right"><span class="sl-diagram"><i class="r"></i></span>Right half</button>'
-+'<button class="sl-opt" data-zone="top"><span class="sl-diagram"><i class="f"></i></span>Full</button></div>';
++'<button class="sl-opt" data-zone="left"><span class="sl-diagram"><i class="l"></i><b class="sl-arrow al"></b><b class="sl-pipe"></b></span>Left half</button>'
++'<button class="sl-opt" data-zone="right"><span class="sl-diagram"><i class="r"></i><b class="sl-pipe"></b><b class="sl-arrow ar"></b></span>Right half</button>'
++'<button class="sl-opt" data-zone="top"><span class="sl-diagram"><i class="f"></i><b class="sl-arrow af"></b></span>Full</button></div>';
 let r=btn.getBoundingClientRect();p.classList.add('show');
 p.style.left=Math.max(6,Math.min(r.right-262,innerWidth-268))+'px';
 p.style.top=Math.min(r.bottom+6,innerHeight-150)+'px';
