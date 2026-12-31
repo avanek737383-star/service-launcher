@@ -1469,7 +1469,7 @@ for(let y=0;y<=H;y+=20){g.beginPath();g.moveTo(0,y+.5);g.lineTo(W,y+.5);g.stroke
 g.strokeStyle='#00ff00';g.lineWidth=1.6;g.beginPath();
 hist.forEach((v,i)=>{let x=W-(hist.length-1-i)*(W/59),y=(H-2)-Math.min(100,v)/100*(H-4);
 i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
-drawTmGraph('#tmgraph',tmHist);drawTmGraph('#tmmemgraph',tmMemHist)}
+drawTmGraph('#tmgraph',tmHist);drawTmGraph('#tmmemgraph',tmMemHist)}}
 
 /* Process Info (Andrew Dec 27): right-click a Processes row -> Win7
    context menu -> Info opens a closable Aero sub-window with live
