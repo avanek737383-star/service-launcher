@@ -51,6 +51,19 @@
       "type": "Fun"
     },
     {
+      "desc": "Watch live antenna channels from Dad's Tablo \u2014 guide, explicit Play, tuner guard",
+      "health": "http://127.0.0.1:8149/healthz",
+      "host": "nuc",
+      "icon": "\ud83d\udce1",
+      "id": "antenna-tv",
+      "keywords": "antenna tv tablo live channels watch stream nbc cbs abc fox local",
+      "name": "Antenna TV",
+      "origin": "NUC",
+      "port": 8537,
+      "start": "On the NUC: sudo rc-service antenna-tv restart",
+      "type": "Explore"
+    },
+    {
       "desc": "Paste a number, fly to its area code",
       "health": "http://127.0.0.1:8135/healthz",
       "host": "nuc",
@@ -764,19 +777,6 @@
       "port": 8494,
       "start": "On the NUC: sudo rc-service vm-stream restart; the VM itself runs on FREEHPGAMER",
       "type": "VM"
-    },
-    {
-      "desc": "Watch live antenna channels from Dad's Tablo \u2014 guide, explicit Play, tuner guard",
-      "health": "http://127.0.0.1:8149/healthz",
-      "host": "nuc",
-      "icon": "\ud83d\udce1",
-      "id": "antenna-tv",
-      "keywords": "antenna tv tablo live channels watch stream nbc cbs abc fox local",
-      "name": "Antenna TV",
-      "origin": "NUC",
-      "port": 8537,
-      "start": "On the NUC: sudo rc-service antenna-tv restart",
-      "type": "Explore"
     }
   ]
 }
