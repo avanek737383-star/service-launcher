@@ -594,6 +594,19 @@
       "type": "Fun"
     },
     {
+      "desc": "AR fireworks \u2014 point at the sky, tap to launch a random burst",
+      "health": "http://127.0.0.1:8150/healthz",
+      "host": "nuc",
+      "icon": "\ud83c\udf86",
+      "id": "sky-fireworks",
+      "keywords": "fireworks ar sky new year 2027 tap launch burst celebration fourth july",
+      "name": "Sky Fireworks",
+      "origin": "NUC",
+      "port": 8538,
+      "start": "On the NUC: sudo rc-service sky-fireworks restart",
+      "type": "Fun"
+    },
+    {
       "desc": "FlightRadar alt",
       "health": "http://127.0.0.1:8100/",
       "host": "nuc",
