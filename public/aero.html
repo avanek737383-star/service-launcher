@@ -131,6 +131,7 @@ text-shadow:0 0 9px rgba(255,255,255,.95),0 1px 0 rgba(255,255,255,.8)}
 .win .bar .wic{font-size:16px;line-height:1;display:inline-flex;align-items:center;height:18px}
 .win .bar .wt{padding-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .win .bar .sp{flex:1}
+.jf-fallback{display:flex;flex-direction:column;gap:10px;align-items:center}.jf-fallback button{font:inherit;font-weight:600;padding:10px 18px;border-radius:10px;border:1px solid rgba(20,60,105,.5);background:#fff;cursor:pointer}.jf-fallback button:hover{background:#eaf4ff}
 .win iframe{flex:1;min-width:0;min-height:0;border:1px solid rgba(20,60,105,.55);width:100%;max-width:100%;display:block;background:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.55)}
 /* Win7 edge/corner resize handles (Andrew Dec 27: grab edges like real Win7) */
 .rz{position:absolute;z-index:6;touch-action:none}
@@ -544,6 +545,27 @@ const NO_EMBED=new Set(['printer']);
 function isPhone(){if(document.body.classList.contains('force-desktop'))return false;
 if(document.body.classList.contains('force-phone')||document.body.classList.contains('phone-device'))return true;
 return innerWidth<=760||(matchMedia('(pointer:coarse)').matches&&Math.min(innerWidth,innerHeight)<=500)}
+
+/* Jellyfin fallback (Andrew Jan 1 2027): embedded via same-origin
+   /jellyfin/ proxy; if it still has not reached sign-in/home after
+   20s, offer new-tab / pop-up instead of a silent spinner. Same-origin
+   frame lets us honestly check readiness. */
+function jellyfinWatch(s,fr,ld){
+ if(s.id!=='jellyfin'||!ld)return;
+ let ext=s.externalUrl||s.url,tries=0;
+ let iv=setInterval(()=>{
+  tries++;let ready=false;
+  try{let d=fr.contentDocument,t=(d&&d.body?d.body.innerText:'')||'';
+   ready=!!(d&&d.querySelector('input[type=password]'))||/sign in|my media|home/i.test(t)&&!/loading jellyfin/i.test(t)}catch(e){}
+  if(ready){clearInterval(iv);ld.remove();return}
+  if(tries>=40){clearInterval(iv);
+   ld.innerHTML='<div class="jf-fallback"><div>Jellyfin is taking a while to load embedded.</div>'
+   +'<button type="button" data-jf="tab">Click to open in new tab</button>'
+   +'<button type="button" data-jf="pop">Click to open in a pop-up window</button></div>';
+   ld.querySelector('[data-jf=tab]').onclick=()=>window.open(ext,'_blank');
+   ld.querySelector('[data-jf=pop]').onclick=()=>window.open(ext,'jellyfin-pop','width=1200,height=800,popup=yes');
+  }},500);
+}
 function launch(s){if(!s)return;api('launch',{id:s.id});closeStart();closeSheet();
 if(NO_EMBED.has(s.id)){window.open(s.url,'_blank');return}
 openInstance(s)}
@@ -551,7 +573,8 @@ function openInstance(s){clearShowDeskRestore();let inst=instances.get(s.id);
 if(!inst){let el=document.createElement('div');
 let frame='<iframe src="'+esc(s.url)+'" allow="autoplay; microphone; camera; fullscreen; clipboard-write; geolocation; accelerometer; gyroscope; magnetometer" title="'+esc(s.name)+'"></iframe>';
 el.dataset.id=s.id;
-if(isPhone()){el.className='pinst launching';el.innerHTML=frame;$('phone').appendChild(el);
+if(isPhone()){el.className='pinst launching';el.innerHTML=frame+(s.id==='jellyfin'?'<div class="winload"><div class="spin"></div><div>Loading Jellyfin…</div></div>':'');$('phone').appendChild(el);
+if(s.id==='jellyfin'){let pfr=el.querySelector('iframe'),pld=el.querySelector('.winload');pfr.addEventListener('load',()=>jellyfinWatch(s,pfr,pld))}
 el.addEventListener('pointerdown',()=>{if(foreground!==s.id)bringToFront(s.id)},true)}
 else{el.className='win';let n=instances.size;
 let g=(state.geometry||{})[s.id];
@@ -576,7 +599,7 @@ el.querySelector('.bar').addEventListener('dblclick',e=>{if(e.target.tagName!=='
 el.addEventListener('pointerdown',()=>raiseFromShell(s.id),true);
 dragWindow(el,s.id);addResizeHandles(el,s.id);let ld=el.querySelector('.winload'),fr=el.querySelector('iframe');
 let slow=setTimeout(()=>{if(ld&&ld.isConnected)ld.lastElementChild.textContent='Still loading '+s.name+'…'},15000);
-fr.addEventListener('load',()=>{clearTimeout(slow);if(ld)ld.remove();forwardCmdW(fr)})}
+fr.addEventListener('load',()=>{clearTimeout(slow);if(s.id==='jellyfin')jellyfinWatch(s,fr,ld);else if(ld)ld.remove();forwardCmdW(fr)})}
 inst={el,s,since:new Date()};instances.set(s.id,inst)}
 let wasHidden=inst.el.classList.contains('hidden');
 foreground=s.id;touchMRU(s.id);inst.el.classList.remove('hidden','closing','minimizing');inst.el.style.zIndex=++zTop;

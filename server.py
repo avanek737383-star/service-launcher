@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-import hashlib, http.client, json, math, os, pwd, re, socket, ssl, subprocess, threading, time, urllib.parse, urllib.request
+import hashlib, http.client, json, math, os, pwd, re, select, socket, ssl, subprocess, threading, time, urllib.parse, urllib.request
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 ROOT=Path(__file__).parent; PUB=ROOT/'public'
@@ -151,7 +151,7 @@ def _refresh():
     pct=threading.Thread(target=lambda:pcbox.update(pc=pc_status(h)),daemon=True); pct.start()
     def one(s):
         url=service_url(s,h)
-        results[s['id']]={k:v for k,v in s.items() if k!='health'} | {'url':url,'online':check_service(s,h,url)}
+        results[s['id']]={k:v for k,v in s.items() if k!='health'} | {'url':url,'online':check_service(s,h,url)} | ({'url':'/jellyfin/web/','externalUrl':url} if s['id']=='jellyfin' else {})
     ts=[threading.Thread(target=one,args=(s,),daemon=True) for s in reg['services']]
     [t.start() for t in ts]
     # Hard deadline: dead Mac ports can take ~16s to fail despite the 4s
@@ -165,7 +165,7 @@ def _refresh():
         if s['id'] in results: out.append(results[s['id']])
         else:
             url=service_url(s,h)
-            out.append({k:v for k,v in s.items() if k!='health'} | {'url':url,'online':False})
+            out.append({k:v for k,v in s.items() if k!='health'} | {'url':url,'online':False} | ({'url':'/jellyfin/web/','externalUrl':url} if s['id']=='jellyfin' else {}))
     for s in out:
         # state: online | busy | offline. online stays True for busy
         # (the PC is awake/reachable); the hub hazes busy cards and
@@ -511,6 +511,16 @@ def taskmgr_proc(pid):
     except Exception:
         return None
 
+
+# Jellyfin same-origin proxy (Andrew Jan 1 2027): embedded cross-origin
+# (Aero nuc:8462 -> Dan fedora:8522) Jellyfin web hung on splash in
+# Safari (storage/service-worker partitioning); no XFO/CSP blocks it.
+# Jellyfin web derives its server address from href before "/web", so
+# serving it at Aero-origin /jellyfin/web/ makes API/websocket/stream
+# URLs /jellyfin/... natively. Proxy strips prefix to Dan :8096.
+JELLYFIN_PREFIX="/jellyfin"
+def _jellyfin_upstream():
+    h=hosts(); return (h.get("dan_ip") or "100.92.243.96",8096)
 class H(SimpleHTTPRequestHandler):
     def __init__(self,*a,**k): super().__init__(*a,directory=str(PUB),**k)
     def end_headers(self):
@@ -522,7 +532,78 @@ class H(SimpleHTTPRequestHandler):
         # worker script delays every future SW update.
         self.send_header('Cache-Control','no-cache, must-revalidate')
         super().end_headers()
+
+    def _is_jellyfin(self):
+        path=urllib.parse.urlparse(self.path).path
+        return path==JELLYFIN_PREFIX or path.startswith(JELLYFIN_PREFIX+"/")
+    def _proxy_jellyfin(self):
+        parsed=urllib.parse.urlparse(self.path)
+        upstream_path=parsed.path[len(JELLYFIN_PREFIX):] or "/"
+        if parsed.query: upstream_path+="?"+parsed.query
+        host,port=_jellyfin_upstream()
+        hop={"host","connection","keep-alive","proxy-connection","te","trailer","transfer-encoding","upgrade","content-length"}
+        headers={k:v for k,v in self.headers.items() if k.lower() not in hop}
+        headers["Host"]=f"{host}:{port}"
+        headers["X-Forwarded-Proto"]="https"
+        headers["X-Forwarded-Host"]=self.headers.get("Host","")
+        headers["X-Forwarded-Prefix"]=JELLYFIN_PREFIX
+        if self.headers.get("Upgrade","").lower()=="websocket":
+            return self._proxy_jellyfin_ws(host,port,upstream_path,headers)
+        n=int(self.headers.get("Content-Length") or 0)
+        body=self.rfile.read(n) if n else None
+        conn=http.client.HTTPConnection(host,port,timeout=120)
+        try:
+            conn.request(self.command,upstream_path,body=body,headers=headers)
+            r=conn.getresponse()
+            self.send_response(r.status,r.reason)
+            for k,v in r.getheaders():
+                lk=k.lower()
+                if lk in hop or lk=="content-length": continue
+                if lk=="location":
+                    if v.startswith("/"): v=JELLYFIN_PREFIX+v
+                    elif not v.startswith(("http://","https://")): v=JELLYFIN_PREFIX+"/"+v
+                if lk=="set-cookie": v=re.sub(r"(?i)(;\s*Path=)/(?!jellyfin/)",r"\1/jellyfin/",v)
+                self.send_header(k,v)
+            self.send_header("Cache-Control","no-cache, must-revalidate")
+            self.end_headers()
+            if self.command!="HEAD":
+                while True:
+                    chunk=r.read(65536)
+                    if not chunk: break
+                    self.wfile.write(chunk)
+        except (BrokenPipeError,ConnectionResetError):
+            pass
+        except Exception:
+            try:
+                self.send_response(502);self.send_header("Content-Type","text/plain");self.end_headers();self.wfile.write(b"Jellyfin proxy: Dan PC unreachable")
+            except Exception: pass
+        finally:
+            conn.close()
+    def _proxy_jellyfin_ws(self,host,port,path,headers):
+        try: upstream=socket.create_connection((host,port),timeout=15)
+        except Exception:
+            self.send_response(502);self.end_headers();return
+        lines=[f"GET {path} HTTP/1.1"]
+        for k,v in headers.items(): lines.append(f"{k}: {v}")
+        for k in ("Upgrade","Connection","Sec-WebSocket-Key","Sec-WebSocket-Version","Sec-WebSocket-Protocol","Sec-WebSocket-Extensions","Origin"):
+            if self.headers.get(k): lines.append(f"{k}: {self.headers[k]}")
+        upstream.sendall(("\r\n".join(lines)+"\r\n\r\n").encode())
+        self.close_connection=True
+        socks=[self.connection,upstream]
+        try:
+            while True:
+                ready,_,_=select.select(socks,[],[],120)
+                if not ready: break
+                for src in ready:
+                    data=src.recv(65536)
+                    if not data: return
+                    (upstream if src is self.connection else self.connection).sendall(data)
+        except Exception: pass
+        finally:
+            try: upstream.close()
+            except Exception: pass
     def do_GET(self):
+        if self._is_jellyfin(): return self._proxy_jellyfin()
         if self.path.startswith('/api/semantic-search'):
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try:
@@ -555,6 +636,7 @@ class H(SimpleHTTPRequestHandler):
         if self.path=='/': self.path='/index.html'
         super().do_GET()
     def do_POST(self):
+        if self._is_jellyfin(): return self._proxy_jellyfin()
         if self.path.startswith('/api/aero-state'):
             try:
                 n=int(self.headers.get('Content-Length') or 0)
@@ -564,6 +646,21 @@ class H(SimpleHTTPRequestHandler):
             body=json.dumps(st or {'ok':False}).encode()
             self.send_response(200 if st else 400); self.send_header('Content-Type','application/json'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body); return
         self.send_response(404); self.end_headers()
+    def do_HEAD(self):
+        if self._is_jellyfin(): return self._proxy_jellyfin()
+        self.send_response(404);self.end_headers()
+    def do_PUT(self):
+        if self._is_jellyfin(): return self._proxy_jellyfin()
+        self.send_response(404);self.end_headers()
+    def do_DELETE(self):
+        if self._is_jellyfin(): return self._proxy_jellyfin()
+        self.send_response(404);self.end_headers()
+    def do_PATCH(self):
+        if self._is_jellyfin(): return self._proxy_jellyfin()
+        self.send_response(404);self.end_headers()
+    def do_OPTIONS(self):
+        if self._is_jellyfin(): return self._proxy_jellyfin()
+        self.send_response(404);self.end_headers()
     def log_message(self,*a): pass
 if __name__=='__main__':
     print('service-launcher 127.0.0.1:8112',flush=True)
