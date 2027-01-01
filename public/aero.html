@@ -301,7 +301,7 @@ background:linear-gradient(180deg,rgba(255,240,180,.75),rgba(215,160,40,.6))}
 .tm .w7btn:hover{border-color:#3c7fb1;background:linear-gradient(180deg,#eaf6fd,#d9f0fc 45%,#bee6fd 50%,#a7d9f5)}
 .tm .w7btn:disabled{color:#8d8d8d;border-color:#b5b5b5;background:#f4f4f4;box-shadow:none}
 .tm .statusbar{display:flex;gap:18px;padding:4px 10px;border-top:1px solid #d5d5d5;background:#f0f0f0;font-variant-numeric:tabular-nums}
-.tm .perf{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:18px;align-items:start}.tm .perfmain{display:flex;flex-direction:column;gap:14px;min-width:0}.tm .perfrow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center}.tm .perfval{font-size:26px;font-weight:600;line-height:1.05}.tm .perfsub{color:#555;font-size:11px;margin-top:3px}.tm .perfgraph{width:100%;height:120px}.tm .kv{font-size:12px}@media(max-width:640px){.tm .perf{grid-template-columns:1fr}.tm .perfrow{grid-template-columns:78px minmax(0,1fr)}}
+.tm .perf{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:18px;align-items:start}.tm .perfmain{display:flex;flex-direction:column;gap:14px;min-width:0}.tm .perfrow{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;align-items:center}.tm .perfval{font-size:26px;font-weight:600;line-height:1.05}.tm .perfsub{color:#555;font-size:11px;margin-top:3px}.tm .perfgraph{width:100%;height:120px;image-rendering:auto}.tm .kv{font-size:12px}@media(max-width:640px){.tm .perf{grid-template-columns:1fr}.tm .perfrow{grid-template-columns:78px minmax(0,1fr)}}
 .tm .big{font-size:26px;font-weight:600}
 .tm .lbl{color:#444;margin-bottom:2px}
 .tm canvas{background:#000;border:1px solid #888;display:block}
@@ -1546,13 +1546,26 @@ page.innerHTML='<div class="perf"><div class="perfmain">'
 +'<span>Up Time</span><b>'+fmtUp(d.uptime)+'</b>'
 +'<span>Load</span><b>'+d.load.map(x=>x.toFixed(2)).join(' ')+'</b>'
 +'<span>Network ↓ / ↑</span><b>'+fmtMB(d.net.rx)+'/s · '+fmtMB(d.net.tx)+'/s</b></div></div>';
-function drawTmGraph(id,hist){let cv=page.querySelector(id);if(!cv)return;let g=cv.getContext('2d'),W=cv.width,H=cv.height;
+function drawTmGraph(id,hist){let cv=page.querySelector(id);if(!cv)return;
+/* Render at the canvas's real displayed size x devicePixelRatio.
+   The old fixed 520x120 backing store was CSS-stretched to the
+   full graph width, so diagonal lines upscaled into jagged steps. */
+let W=cv.clientWidth||520,H=cv.clientHeight||120;
+let dpr=Math.min(3,window.devicePixelRatio||1);
+let bw=Math.round(W*dpr),bh=Math.round(H*dpr);
+if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}
+let g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
 g.fillStyle='#000';g.fillRect(0,0,W,H);g.strokeStyle='rgba(0,120,0,.55)';g.lineWidth=1;
 for(let x=0;x<=W;x+=40){g.beginPath();g.moveTo(x+.5,0);g.lineTo(x+.5,H);g.stroke()}
 for(let y=0;y<=H;y+=20){g.beginPath();g.moveTo(0,y+.5);g.lineTo(W,y+.5);g.stroke()}
-g.strokeStyle='#00ff00';g.lineWidth=1.6;g.beginPath();
-hist.forEach((v,i)=>{let x=W-(hist.length-1-i)*(W/59),y=(H-2)-Math.min(100,v)/100*(H-4);
-i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+if(!hist.length)return;
+let pts=hist.map((v,i)=>[W-(hist.length-1-i)*(W/59),(H-2)-Math.min(100,Math.max(0,v))/100*(H-4)]);
+g.strokeStyle='#00ff00';g.lineWidth=1.6;g.lineJoin='round';g.lineCap='round';g.beginPath();
+g.moveTo(pts[0][0],pts[0][1]);
+if(pts.length===1)g.lineTo(pts[0][0]+.01,pts[0][1]);
+else{for(let i=1;i<pts.length-1;i++){let mx=(pts[i][0]+pts[i+1][0])/2,my=(pts[i][1]+pts[i+1][1])/2;
+g.quadraticCurveTo(pts[i][0],pts[i][1],mx,my)}g.lineTo(pts[pts.length-1][0],pts[pts.length-1][1])}
+g.stroke()}
 drawTmGraph('#tmgraph',tmHist);drawTmGraph('#tmmemgraph',tmMemHist)}}
 
 /* Process Info (Andrew Dec 27): right-click a Processes row -> Win7
