@@ -67,9 +67,9 @@ filter:drop-shadow(0 2px 5px rgba(6,44,96,.65))}
 background:transparent;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,30,70,.45))}
 .tbtn:hover{border-color:rgba(255,255,255,.55);background:linear-gradient(180deg,rgba(255,255,255,.38),rgba(190,228,255,.18) 48%,rgba(120,185,240,.22));box-shadow:inset 0 1px 0 rgba(255,255,255,.65)}
 .tbtn .run{display:none}
-.tbtn.opened{border-color:rgba(245,252,255,.95);background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(205,238,255,.5) 42%,rgba(140,200,245,.42) 58%,rgba(105,175,235,.5) 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -10px 14px rgba(255,255,255,.28),0 0 8px rgba(190,235,255,.75)}
-.tbtn.opened:hover{background:linear-gradient(180deg,rgba(255,255,255,.85) 0%,rgba(220,245,255,.62) 42%,rgba(165,218,250,.55) 58%,rgba(130,195,242,.62) 100%)}
-.tbtn.active{border-color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(225,246,255,.68) 42%,rgba(170,222,252,.6) 58%,rgba(135,198,245,.68) 100%);box-shadow:inset 0 1px 0 #fff,inset 0 0 16px rgba(220,248,255,.8),0 0 11px rgba(200,240,255,.95)}
+.tbtn.opened{border-color:rgba(220,242,255,.55);border-radius:6px;background:linear-gradient(180deg,rgba(190,228,255,.30) 0%,rgba(140,200,245,.20) 48%,rgba(90,160,225,.26) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -8px 12px rgba(160,215,255,.16),0 0 6px rgba(150,210,255,.35)}
+.tbtn.opened:hover{background:linear-gradient(180deg,rgba(210,240,255,.42) 0%,rgba(160,215,250,.30) 48%,rgba(110,180,235,.36) 100%)}
+.tbtn.active{border-color:rgba(240,250,255,.85);border-radius:6px;background:linear-gradient(180deg,rgba(215,242,255,.48) 0%,rgba(165,218,250,.34) 48%,rgba(115,185,240,.42) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 14px rgba(200,235,255,.35),0 0 9px rgba(170,220,255,.55)}
 #tray{margin-left:auto;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.8);font-size:12px;line-height:1.3;padding:0 10px;
 background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border-left:1px solid rgba(255,255,255,.35);box-shadow:inset 1px 0 0 rgba(10,50,100,.3)}
 #tray .d{font-size:12px}
@@ -726,21 +726,41 @@ document.addEventListener('DOMContentLoaded',()=>{let p=$('snaplayout');
 p.addEventListener('mouseenter',()=>clearTimeout(snapLayoutHideTimer));
 p.addEventListener('mouseleave',scheduleHideSnapLayout)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideSnapLayout();hideSnapAssist()}});
-function dragWindow(el,id){let bar=el.querySelector('.bar'),sx,sy,ox,oy,dx=0,dy=0,raf=0;
+function dragWindow(el,id){let bar=el.querySelector('.bar'),sx,sy,ox,oy,dx=0,dy=0,raf=0,maxGrab=null;
 function apply(){raf=0;el.style.transform='translate('+dx+'px,'+dy+'px)'}
-bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON'||el.classList.contains('max'))return;
-e.preventDefault();clearShellSelection();sx=e.clientX;sy=e.clientY;ox=el.offsetLeft;oy=el.offsetTop;dx=0;dy=0;
+bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;
+e.preventDefault();clearShellSelection();sx=e.clientX;sy=e.clientY;dx=0;dy=0;
+/* Maximized: don't bail (Andrew Jan 1 2027) — arm a Windows-style
+   drag-to-unmaximize. Selection is locked from pointerdown so the
+   title text never highlights while deciding. */
+maxGrab=el.classList.contains('max')?{ratio:Math.min(.92,Math.max(.08,e.clientX/Math.max(1,innerWidth)))}:null;
+ox=el.offsetLeft;oy=el.offsetTop;
 el.style.zIndex=++zTop;el.classList.add('dragging');document.body.classList.add('dragging');
 try{bar.setPointerCapture(e.pointerId)}catch(_){}});
 let snapZone=null;
 bar.addEventListener('pointermove',e=>{if(sx===undefined)return;e.preventDefault();clearShellSelection();
+if(maxGrab){if(Math.hypot(e.clientX-sx,e.clientY-sy)<6)return;
+/* Past threshold: restore prev size (or a sensible default), place the
+   window so the grab point keeps its proportional spot on the titlebar,
+   then fall through into the normal drag from this pointer position. */
+let inst=instances.get(id),prev=inst&&inst.prev;
+let w=prev?parseFloat(prev.w):Math.round(innerWidth*.72),h=prev?parseFloat(prev.h):Math.round((innerHeight-40)*.78);
+w=Math.max(320,Math.min(w,innerWidth));h=Math.max(240,Math.min(h,innerHeight-40));
+el.classList.remove('max');el.style.width=w+'px';el.style.height=h+'px';
+ox=Math.max(0,Math.min(Math.round(e.clientX-w*maxGrab.ratio),innerWidth-120));
+oy=Math.max(0,Math.min(e.clientY-14,innerHeight-120));
+el.style.left=ox+'px';el.style.top=oy+'px';
+let btn=el.querySelector('[data-w=max]');
+if(btn){btn.textContent='▢';btn.dataset.tip='Maximize';btn.setAttribute('aria-label','Maximize')}
+sx=e.clientX;sy=e.clientY;maxGrab=null;dx=0;dy=0;void el.offsetWidth;return}
 dx=Math.max(-ox,e.clientX-sx);dy=Math.max(-oy,e.clientY-sy);
 /* Aero Snap preview (Andrew Dec 30): drag titlebar to left/right/top
    edge shows outline of where window will snap; drag away hides it
    and normal dragging resumes. Release on edge applies snap. */
 snapZone=windowSnapZone(ox+dx,oy+dy,el.offsetWidth);showSnapGhost(snapZone);
 if(!raf)raf=requestAnimationFrame(apply)});
-function endDrag(){if(sx===undefined)return;sx=undefined;clearShellSelection();
+function endDrag(){if(sx===undefined)return;sx=undefined;let wasMaxGrab=!!maxGrab;maxGrab=null;clearShellSelection();
+if(wasMaxGrab){el.classList.remove('dragging');document.body.classList.remove('dragging');return}
 if(raf){cancelAnimationFrame(raf);raf=0}
 /* Commit exactly where dropped (Andrew Dec 27 shake bug): left/top are
    transitioned for maximize animation, so removing .dragging in the same
