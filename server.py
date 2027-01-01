@@ -151,7 +151,7 @@ def _refresh():
     pct=threading.Thread(target=lambda:pcbox.update(pc=pc_status(h)),daemon=True); pct.start()
     def one(s):
         url=service_url(s,h)
-        results[s['id']]={k:v for k,v in s.items() if k!='health'} | {'url':url,'online':check_service(s,h,url)} | ({'url':'/jellyfin/web/','externalUrl':url} if s['id']=='jellyfin' else {})
+        results[s['id']]={k:v for k,v in s.items() if k!='health'} | {'url':url,'online':check_service(s,h,url)} | ({'url':'/jellyfin/web/','externalUrl':url} if s['id']=='jellyfin' else {'url':'/miraplug-director/','externalUrl':url} if s['id']=='miraplug-director' else {})
     ts=[threading.Thread(target=one,args=(s,),daemon=True) for s in reg['services']]
     [t.start() for t in ts]
     # Hard deadline: dead Mac ports can take ~16s to fail despite the 4s
@@ -165,7 +165,7 @@ def _refresh():
         if s['id'] in results: out.append(results[s['id']])
         else:
             url=service_url(s,h)
-            out.append({k:v for k,v in s.items() if k!='health'} | {'url':url,'online':False} | ({'url':'/jellyfin/web/','externalUrl':url} if s['id']=='jellyfin' else {}))
+            out.append({k:v for k,v in s.items() if k!='health'} | {'url':url,'online':False} | ({'url':'/jellyfin/web/','externalUrl':url} if s['id']=='jellyfin' else {'url':'/miraplug-director/','externalUrl':url} if s['id']=='miraplug-director' else {}))
     for s in out:
         # state: online | busy | offline. online stays True for busy
         # (the PC is awake/reachable); the hub hazes busy cards and
@@ -519,6 +519,14 @@ def taskmgr_proc(pid):
 # serving it at Aero-origin /jellyfin/web/ makes API/websocket/stream
 # URLs /jellyfin/... natively. Proxy strips prefix to Dan :8096.
 JELLYFIN_PREFIX="/jellyfin"
+# MiraPlug Director same-origin proxy (Andrew Jan 1 2027): Aero is
+# HTTPS, Inspiron director is HTTP :8540 (mixed content if framed
+# directly). Serve at Aero-origin /miraplug-director/, strip prefix
+# to Inspiron tailnet IP, rewrite director's absolute /frame.jpg,
+# /status, fetch('/...') paths back under the prefix.
+MIRAPLUG_PREFIX="/miraplug-director"
+def _miraplug_upstream():
+    return ("100.71.174.98",8540)
 def _jellyfin_upstream():
     h=hosts(); return (h.get("dan_ip") or "100.92.243.96",8096)
 class H(SimpleHTTPRequestHandler):
@@ -536,6 +544,43 @@ class H(SimpleHTTPRequestHandler):
     def _is_jellyfin(self):
         path=urllib.parse.urlparse(self.path).path
         return path==JELLYFIN_PREFIX or path.startswith(JELLYFIN_PREFIX+"/")
+    def _is_miraplug(self):
+        path=urllib.parse.urlparse(self.path).path
+        return path==MIRAPLUG_PREFIX or path.startswith(MIRAPLUG_PREFIX+"/")
+    def _proxy_miraplug(self):
+        parsed=urllib.parse.urlparse(self.path)
+        upstream_path=parsed.path[len(MIRAPLUG_PREFIX):] or "/"
+        if parsed.query: upstream_path+="?"+parsed.query
+        host,port=_miraplug_upstream()
+        hop={"host","connection","keep-alive","proxy-connection","te","trailer","transfer-encoding","upgrade","content-length"}
+        headers={k:v for k,v in self.headers.items() if k.lower() not in hop}
+        headers["Host"]=f"{host}:{port}"
+        n=int(self.headers.get("Content-Length") or 0)
+        body=self.rfile.read(n) if n else None
+        conn=http.client.HTTPConnection(host,port,timeout=30)
+        try:
+            conn.request(self.command,upstream_path,body=body,headers=headers)
+            r=conn.getresponse(); data=r.read()
+            ctype=r.getheader("Content-Type") or ""
+            if "text/html" in ctype or "javascript" in ctype:
+                txt=data.decode("utf-8","replace")
+                txt=txt.replace('src="/',f'src="{MIRAPLUG_PREFIX}/').replace("fetch('/",f"fetch('{MIRAPLUG_PREFIX}/").replace('fetch("/',f'fetch("{MIRAPLUG_PREFIX}/')
+                data=txt.encode()
+            self.send_response(r.status,r.reason)
+            for k,v in r.getheaders():
+                if k.lower() in hop or k.lower()=="content-length": continue
+                if k.lower()=="location" and v.startswith("/"): v=MIRAPLUG_PREFIX+v
+                self.send_header(k,v)
+            self.send_header("Content-Length",str(len(data)))
+            self.send_header("Cache-Control","no-cache, must-revalidate")
+            self.end_headers()
+            if self.command!="HEAD": self.wfile.write(data)
+        except Exception:
+            try:
+                self.send_response(502);self.send_header("Content-Type","text/plain");self.end_headers();self.wfile.write(b"MiraPlug Director proxy: Inspiron unreachable")
+            except Exception: pass
+        finally:
+            conn.close()
     def _proxy_jellyfin(self):
         parsed=urllib.parse.urlparse(self.path)
         upstream_path=parsed.path[len(JELLYFIN_PREFIX):] or "/"
@@ -604,6 +649,7 @@ class H(SimpleHTTPRequestHandler):
             except Exception: pass
     def do_GET(self):
         if self._is_jellyfin(): return self._proxy_jellyfin()
+        if self._is_miraplug(): return self._proxy_miraplug()
         if self.path.startswith('/api/semantic-search'):
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             try:
@@ -637,6 +683,7 @@ class H(SimpleHTTPRequestHandler):
         super().do_GET()
     def do_POST(self):
         if self._is_jellyfin(): return self._proxy_jellyfin()
+        if self._is_miraplug(): return self._proxy_miraplug()
         if self.path.startswith('/api/aero-state'):
             try:
                 n=int(self.headers.get('Content-Length') or 0)
@@ -648,18 +695,23 @@ class H(SimpleHTTPRequestHandler):
         self.send_response(404); self.end_headers()
     def do_HEAD(self):
         if self._is_jellyfin(): return self._proxy_jellyfin()
+        if self._is_miraplug(): return self._proxy_miraplug()
         self.send_response(404);self.end_headers()
     def do_PUT(self):
         if self._is_jellyfin(): return self._proxy_jellyfin()
+        if self._is_miraplug(): return self._proxy_miraplug()
         self.send_response(404);self.end_headers()
     def do_DELETE(self):
         if self._is_jellyfin(): return self._proxy_jellyfin()
+        if self._is_miraplug(): return self._proxy_miraplug()
         self.send_response(404);self.end_headers()
     def do_PATCH(self):
         if self._is_jellyfin(): return self._proxy_jellyfin()
+        if self._is_miraplug(): return self._proxy_miraplug()
         self.send_response(404);self.end_headers()
     def do_OPTIONS(self):
         if self._is_jellyfin(): return self._proxy_jellyfin()
+        if self._is_miraplug(): return self._proxy_miraplug()
         self.send_response(404);self.end_headers()
     def log_message(self,*a): pass
 if __name__=='__main__':
