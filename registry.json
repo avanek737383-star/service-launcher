@@ -392,7 +392,7 @@
     },
     {
       "desc": "S4 Mini — direct the MiraPlug TV: Web Window + Stream 30fps, exact-frame preview, phone stats",
-      "health": "http://100.71.174.98:8540/status",
+      "health": "http://192.168.0.182:8540/status",
       "host": "inspiron",
       "icon": "🔌",
       "id": "miraplug-director",

@@ -526,7 +526,7 @@ JELLYFIN_PREFIX="/jellyfin"
 # /status, fetch('/...') paths back under the prefix.
 MIRAPLUG_PREFIX="/miraplug-director"
 def _miraplug_upstream():
-    return ("100.71.174.98",8540)
+    return ("192.168.0.182",8540)
 def _jellyfin_upstream():
     h=hosts(); return (h.get("dan_ip") or "100.92.243.96",8096)
 class H(SimpleHTTPRequestHandler):
