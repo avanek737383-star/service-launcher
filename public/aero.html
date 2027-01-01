@@ -3,6 +3,9 @@
 <title>Aero Launcher</title><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png"><link rel="manifest" href="manifest-aero.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Aero Launcher"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="color-scheme" content="light dark"><meta name="theme-color" media="(prefers-color-scheme: light)" content="#0a4d8c"><meta name="theme-color" media="(prefers-color-scheme: dark)" content="#04101f">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* UI chrome is not copyable text (Andrew Jan 1: double-clicking Start search results highlighted them); fields and logs stay selectable */
+body{user-select:none;-webkit-user-select:none}
+input,textarea,select,[contenteditable="true"],pre,code,.log,.logs,.console{user-select:text;-webkit-user-select:text}
 :root{--ink:#0b2a44}
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Segoe UI","Segoe UI Variable Text",SegoeUI,-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;letter-spacing:.01em;color:var(--ink)}
 /* Windows 7 Harmony wallpaper supplied by Andrew (personal tailnet use) */
