@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v117' in sw and 'launcher-v78' not in sw
+assert 'launcher-v118' in sw and 'launcher-v78' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v117' in sw and 'launcher-v78' not in sw
+assert 'launcher-v118' in sw and 'launcher-v78' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v117' in sw and 'launcher-v78' not in sw
+assert 'launcher-v118' in sw and 'launcher-v78' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v117' in sw and 'launcher-v78' not in sw
+assert 'launcher-v118' in sw and 'launcher-v78' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v117' in sw and 'launcher-v78' not in sw
+assert 'launcher-v118' in sw and 'launcher-v78' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.72"
+assert open("VERSION").read().strip()=="1.1.73"
 # v1.1.62: inline Aero JS must parse (a dropped brace killed desktop/Start/right-click)
 import re as _re, subprocess as _sp, tempfile as _tf, os as _os
 _scripts=_re.findall(r"<script[^>]*>(.*?)</script>",open("public/aero.html").read(),_re.S)
@@ -559,11 +559,11 @@ assert "dragshield" in _aero and "body.dragging iframe{pointer-events:none" in _
 assert "body.dragging,body.dragging *{user-select:none!important;-webkit-user-select:none!important}" in _aero
 assert "body.dragging ::selection{background:transparent" in _aero
 assert "clearShellSelection" in _aero and "selectstart" in _aero
-assert "e.preventDefault();clearShellSelection();sx=" in _aero
-assert "windowSnapZone(ox+dx,oy+dy,el.offsetWidth)" in _aero
+assert "e.preventDefault();clearShellSelection();hideSnapLayout();sx=" in _aero
+assert "pointerSnapZone(e.clientX,e.clientY)" in _aero
 # Snap layouts + assist (Andrew Dec 30): whole-window edge trigger,
 # hover Maximize layout picker, other-half window chooser/blank dismiss.
-assert "function windowSnapZone(x,y,w)" in _aero and "x+w>=innerWidth-2" in _aero
+assert "function pointerSnapZone(cx,cy)" in _aero and "cx>=innerWidth-6" in _aero
 assert 'id="snaplayout"' in _aero and "showSnapLayout(win.dataset.id,btn),450" in _aero
 assert "sl-arrow al" in _aero and "sl-arrow ar" in _aero and "sl-arrow af" in _aero and "sl-pipe" in _aero
 assert ".sl-diagram{display:block" in _aero
@@ -909,7 +909,7 @@ print("ok v1.1.66 manifest ids")
 # v1.1.67 edge-to-edge app mode
 _aero=open("public/aero.html").read()
 assert "aero-edge" in _aero and "app-edge" in _aero
-assert "launcher-v117" in open("public/sw.js").read()
+assert "launcher-v118" in open("public/sw.js").read()
 print("ok v1.1.67 edge mode")
 
 # v1.1.68 phone nav spread (Andrew Dec 31 2026: Recents toward left
@@ -917,7 +917,7 @@ print("ok v1.1.67 edge mode")
 _aero=open("public/aero.html").read()
 assert "#pnav{display:flex;justify-content:space-between" in _aero
 assert "flex-direction:column;justify-content:space-between" in _aero
-assert "launcher-v117" in open("public/sw.js").read()
+assert "launcher-v118" in open("public/sw.js").read()
 print("ok v1.1.68 nav spread")
 
 # v1.1.69 (Andrew, Dec 31 2026): Sky Fireworks registered as service
@@ -925,7 +925,7 @@ print("ok v1.1.68 nav spread")
 _fw=[s for s in r["services"] if s["id"]=="sky-fireworks"]
 assert len(_fw)==1 and _fw[0]["port"]==8538
 assert _fw[0]["health"]=="http://127.0.0.1:8150/healthz"
-assert "launcher-v117" in open("public/sw.js").read()
+assert "launcher-v118" in open("public/sw.js").read()
 print("ok v1.1.69 sky fireworks")
 
 # v1.1.70 (Andrew, Jan 1 2027): tray date centered under the time, and
@@ -938,7 +938,7 @@ assert "now.getMilliseconds()/1000" in _aero
 assert "requestAnimationFrame(clockSweepFrame)" in _aero
 assert "prefers-reduced-motion: reduce" in _aero
 assert "stopClockSweep" in _aero and "visibilitychange" in _aero
-assert "launcher-v117" in open("public/sw.js").read()
+assert "launcher-v118" in open("public/sw.js").read()
 print("ok v1.1.70 clock center + smooth sweep")
 
 # v1.1.71 drag-to-unmaximize + taskbar glass (Andrew Jan 1 2027)
@@ -946,12 +946,18 @@ _aero=open("public/aero.html").read()
 assert "maxGrab" in _aero and "drag-to-unmaximize" in _aero
 assert "BUTTON'||el.classList.contains" not in _aero
 assert ".tbtn.opened{border-color:rgba(220,242,255,.55)" in _aero
-assert "launcher-v117" in open("public/sw.js").read()
+assert "launcher-v118" in open("public/sw.js").read()
 print("ok v1.1.71 drag-unmaximize + glass")
 
 # v1.1.72 Jellyfin same-origin proxy + fallback (Andrew Jan 1 2027)
 aero=open("public/aero.html").read(); srv=open("server.py").read()
 assert "/jellyfin/web/" in srv and "externalUrl" in srv and "_proxy_jellyfin_ws" in srv
 assert "Click to open in new tab" in aero and "Click to open in a pop-up window" in aero
-assert "jellyfinWatch" in aero and "launcher-v117" in open("public/sw.js").read()
+assert "jellyfinWatch" in aero and "launcher-v118" in open("public/sw.js").read()
 print("ok v1.1.72 jellyfin proxy")
+
+# v1.1.73 pointer-tight snap + stale flyout (Andrew Jan 1 2027)
+aero=open("public/aero.html").read()
+assert "pointerSnapZone(e.clientX,e.clientY)" in aero and "windowSnapZone" not in aero
+assert "snapLayoutSuppress" in aero and "hideSnapLayout(id)" in aero
+print("ok v1.1.73 snap pointer-tight")

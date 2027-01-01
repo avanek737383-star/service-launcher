@@ -631,7 +631,7 @@ renderTaskbar();return}
 if(inst.el.classList.contains('hidden')){inst.el.classList.add('hidden');renderTaskbar();return}
 inst.el.classList.add('minimizing');renderTaskbar();
 setTimeout(()=>{if(!inst.el.classList.contains('minimizing'))return;inst.el.classList.remove('minimizing');inst.el.classList.add('hidden')},240)}
-function toggleMax(id){let inst=instances.get(id);if(!inst||isPhone())return;let el=inst.el;
+function toggleMax(id){let inst=instances.get(id);if(!inst||isPhone())return;let el=inst.el;hideSnapLayout(id);
 let btn=el.querySelector('[data-w=max]');
 if(el.classList.contains('max')){el.classList.remove('max');
 if(inst.prev){el.style.left=inst.prev.l;el.style.top=inst.prev.t;el.style.width=inst.prev.w;el.style.height=inst.prev.h}
@@ -694,9 +694,11 @@ h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up)})}}
 function snapRect(z){let W=innerWidth,H=innerHeight-40;return z==='left'?{x:0,y:0,w:Math.floor(W/2),h:H}:z==='right'?{x:Math.ceil(W/2),y:0,w:Math.floor(W/2),h:H}:z==='top'?{x:0,y:0,w:W,h:H}:null}
 function showSnapGhost(z){let g=$('winsnap');if(!z){g.style.display='none';return}
 let r=snapRect(z);g.style.display='block';g.style.left=r.x+'px';g.style.top=r.y+'px';g.style.width=r.w+'px';g.style.height=r.h+'px'}
-function windowSnapZone(x,y,w){/* whole window edge, not just mouse */
-if(y<=2)return 'top';if(x<=2)return 'left';if(x+w>=innerWidth-2)return 'right';return null}
-function applySnap(id,zone,prev){let inst=instances.get(id);if(!inst||!zone)return false;let el=inst.el;
+function pointerSnapZone(cx,cy){/* Andrew Jan 1: pointer itself must be
+   MUCH closer to the edge (6px) — whole-window-edge triggered snap
+   long before the cursor reached the end on wide windows. */
+if(cy<=6)return 'top';if(cx<=6)return 'left';if(cx>=innerWidth-6)return 'right';return null}
+function applySnap(id,zone,prev){let inst=instances.get(id);if(!inst||!zone)return false;let el=inst.el;hideSnapLayout(id);
 if(prev)inst.prev=prev;
 else if(!el.classList.contains('max'))inst.prev={l:el.offsetLeft+'px',t:el.offsetTop+'px',w:el.offsetWidth+'px',h:el.offsetHeight+'px'};
 el.classList.remove('hidden','minimizing','dragging');el.style.transform='';
@@ -707,8 +709,10 @@ else{let r=snapRect(zone);el.classList.remove('max');el.style.left=r.x+'px';el.s
 if(btn){btn.textContent='▢';btn.dataset.tip='Maximize';btn.setAttribute('aria-label','Maximize')}
 saveGeometry(el,id)}
 foreground=id;touchMRU(id);el.style.zIndex=++zTop;renderTaskbar();return true}
-let snapLayoutFor=null,snapLayoutTimer=0,snapLayoutHideTimer=0;
-function hideSnapLayout(){clearTimeout(snapLayoutTimer);snapLayoutFor=null;
+let snapLayoutFor=null,snapLayoutTimer=0,snapLayoutHideTimer=0,snapLayoutSuppress=null;
+function hideSnapLayout(suppressId){clearTimeout(snapLayoutTimer);
+if(suppressId&&snapLayoutFor===suppressId)snapLayoutSuppress=suppressId;
+snapLayoutFor=null;
 let p=$('snaplayout');if(p)p.classList.remove('show');showSnapGhost(null)}
 function scheduleHideSnapLayout(){clearTimeout(snapLayoutHideTimer);
 snapLayoutHideTimer=setTimeout(hideSnapLayout,260)}
@@ -740,11 +744,14 @@ if(card)applySnap(card.dataset.id,zone)}}
 document.addEventListener('mouseover',e=>{let btn=e.target.closest&&e.target.closest('[data-w=max]');
 if(!btn)return;let win=btn.closest('.win');if(!win||!win.dataset.id)return;
 clearTimeout(snapLayoutHideTimer);
+if(snapLayoutSuppress===win.dataset.id||e.buttons||document.body.classList.contains('dragging'))return;
 if(snapLayoutFor===win.dataset.id)return;
 clearTimeout(snapLayoutTimer);
 snapLayoutTimer=setTimeout(()=>showSnapLayout(win.dataset.id,btn),450)});
 document.addEventListener('mouseout',e=>{let btn=e.target.closest&&e.target.closest('[data-w=max]');
-if(btn&&!btn.contains(e.relatedTarget))scheduleHideSnapLayout()});
+if(btn&&!btn.contains(e.relatedTarget)){let win=btn.closest('.win');
+if(win&&snapLayoutSuppress===win.dataset.id)snapLayoutSuppress=null;
+scheduleHideSnapLayout()}});
 document.addEventListener('DOMContentLoaded',()=>{let p=$('snaplayout');
 p.addEventListener('mouseenter',()=>clearTimeout(snapLayoutHideTimer));
 p.addEventListener('mouseleave',scheduleHideSnapLayout)});
@@ -752,7 +759,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideSnapLayout();hi
 function dragWindow(el,id){let bar=el.querySelector('.bar'),sx,sy,ox,oy,dx=0,dy=0,raf=0,maxGrab=null;
 function apply(){raf=0;el.style.transform='translate('+dx+'px,'+dy+'px)'}
 bar.addEventListener('pointerdown',e=>{if(e.target.tagName==='BUTTON')return;
-e.preventDefault();clearShellSelection();sx=e.clientX;sy=e.clientY;dx=0;dy=0;
+e.preventDefault();clearShellSelection();hideSnapLayout();sx=e.clientX;sy=e.clientY;dx=0;dy=0;
 /* Maximized: don't bail (Andrew Jan 1 2027) — arm a Windows-style
    drag-to-unmaximize. Selection is locked from pointerdown so the
    title text never highlights while deciding. */
@@ -780,7 +787,7 @@ dx=Math.max(-ox,e.clientX-sx);dy=Math.max(-oy,e.clientY-sy);
 /* Aero Snap preview (Andrew Dec 30): drag titlebar to left/right/top
    edge shows outline of where window will snap; drag away hides it
    and normal dragging resumes. Release on edge applies snap. */
-snapZone=windowSnapZone(ox+dx,oy+dy,el.offsetWidth);showSnapGhost(snapZone);
+snapZone=pointerSnapZone(e.clientX,e.clientY);showSnapGhost(snapZone);
 if(!raf)raf=requestAnimationFrame(apply)});
 function endDrag(){if(sx===undefined)return;sx=undefined;let wasMaxGrab=!!maxGrab;maxGrab=null;clearShellSelection();
 if(wasMaxGrab){el.classList.remove('dragging');document.body.classList.remove('dragging');return}
