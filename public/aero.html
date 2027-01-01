@@ -70,7 +70,7 @@ background:transparent;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(0,30,70
 .tbtn.opened{border-color:rgba(245,252,255,.95);background:linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(205,238,255,.5) 42%,rgba(140,200,245,.42) 58%,rgba(105,175,235,.5) 100%);box-shadow:inset 0 1px 0 #fff,inset 0 -10px 14px rgba(255,255,255,.28),0 0 8px rgba(190,235,255,.75)}
 .tbtn.opened:hover{background:linear-gradient(180deg,rgba(255,255,255,.85) 0%,rgba(220,245,255,.62) 42%,rgba(165,218,250,.55) 58%,rgba(130,195,242,.62) 100%)}
 .tbtn.active{border-color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(225,246,255,.68) 42%,rgba(170,222,252,.6) 58%,rgba(135,198,245,.68) 100%);box-shadow:inset 0 1px 0 #fff,inset 0 0 16px rgba(220,248,255,.8),0 0 11px rgba(200,240,255,.95)}
-#tray{margin-left:auto;align-self:stretch;display:flex;flex-direction:column;justify-content:center;text-align:right;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.8);font-size:12px;line-height:1.3;padding:0 9px 0 12px;
+#tray{margin-left:auto;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:#fff;text-shadow:1px 1px 2px rgba(0,0,0,.8);font-size:12px;line-height:1.3;padding:0 10px;
 background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border-left:1px solid rgba(255,255,255,.35);box-shadow:inset 1px 0 0 rgba(10,50,100,.3)}
 #tray .d{font-size:12px}
 #clock{font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1137,22 +1137,37 @@ $('cf-grid').querySelectorAll('button').forEach(b=>b.onclick=()=>{
 calSel=b.dataset.key;let off=+b.dataset.off;
 if(off){calMonth+=off;if(calMonth<0){calMonth=11;calYear--}if(calMonth>11){calMonth=0;calYear++}}
 renderCalendar()})}
-function renderClockHands(){let n=tzParts(clockTZ.tz);
-let hh=((n.h%12)+n.mi/60)*30,mh=(n.mi+n.s/60)*6,sh=n.s*6;
+let clockRaf=null,clockDigitalKey='';
+const clockReducedMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');
+function renderClockHands(){let now=new Date(),n=tzParts(clockTZ.tz,now);
+/* Smooth sweep (Andrew Jan 1 2027): fractional seconds drive all
+   three hands continuously -- no click-click-click stepping. */
+let sec=n.s+now.getMilliseconds()/1000;
+let hh=((n.h%12)+n.mi/60+sec/3600)*30,mh=(n.mi+sec/60)*6,sh=sec*6;
 $('cf-hh').setAttribute('transform','rotate('+hh+' 50 50)');
 $('cf-mh').setAttribute('transform','rotate('+mh+' 50 50)');
 $('cf-sh').setAttribute('transform','rotate('+sh+' 50 50)');
+let key=n.y+'-'+n.mo+'-'+n.d+' '+n.h+':'+n.mi+':'+n.s;
+if(key!==clockDigitalKey){clockDigitalKey=key;
 let h12=((n.h+11)%12)+1,ampm=n.h<12?'AM':'PM';
 $('cf-digital').textContent=h12+':'+String(n.mi).padStart(2,'0')+':'+String(n.s).padStart(2,'0')+' '+ampm;
 $('cf-date').textContent=(WEEKDAYS[n.wd]||n.wd)+', '+MONTHS[n.mo-1]+' '+n.d+', '+n.y;
-if(clockFlyOpen&&calTodayKey&&calTodayKey!==n.y+'-'+n.mo+'-'+n.d)renderCalendar()}
+if(clockFlyOpen&&calTodayKey&&calTodayKey!==n.y+'-'+n.mo+'-'+n.d)renderCalendar()}}
+function clockSweepFrame(){clockRaf=null;
+if(!clockFlyOpen||document.hidden)return;
+renderClockHands();clockRaf=requestAnimationFrame(clockSweepFrame)}
+function startClockSweep(){if(clockRaf!==null||!clockFlyOpen||document.hidden)return;
+if(clockReducedMotion&&clockReducedMotion.matches)return;
+clockRaf=requestAnimationFrame(clockSweepFrame)}
+function stopClockSweep(){if(clockRaf!==null){cancelAnimationFrame(clockRaf);clockRaf=null}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopClockSweep();else startClockSweep()});
 function renderClockFlyout(){renderCalendar();renderClockHands();renderClockTZNote()}
 function openClockFlyout(){closeStart();hidePeek();$('ctx').style.display='none';
 clockFlyOpen=true;$('clockfly').classList.add('open');
 $('tray').classList.add('open');$('tray').setAttribute('aria-expanded','true');
 let now=tzParts(clockTZ.tz);calYear=now.y;calMonth=now.mo-1;calSel=null;
-renderClockFlyout();maybeLocateClock();tick()}
-function closeClockFlyout(){if(!clockFlyOpen)return;clockFlyOpen=false;
+renderClockFlyout();maybeLocateClock();tick();startClockSweep()}
+function closeClockFlyout(){if(!clockFlyOpen)return;clockFlyOpen=false;stopClockSweep();
 $('clockfly').classList.remove('open');
 $('tray').classList.remove('open');$('tray').setAttribute('aria-expanded','false')}
 function toggleClockFlyout(){clockFlyOpen?closeClockFlyout():openClockFlyout()}
