@@ -704,11 +704,11 @@
       "host": "dan",
       "icon": "📺",
       "id": "tv-cast",
-      "keywords": "tv cast chromecast living room stream football youtube hls dan upstairs bowl game watch",
+      "keywords": "tv cast chromecast living room stream football youtube hls dan upstairs bowl game watch buffering test link health probe remote campus",
       "name": "TV Cast",
       "origin": "Dan PC",
       "port": 8524,
-      "start": "Always-on on Dan PC (systemd user service dan-tv-control + Tailscale Serve :8524). No start/stop needed.",
+      "start": "Always-on on Dan PC (systemd user service dan-tv-control v1.1.0 + Tailscale Serve :8524). Test Link probes from home; live PLAYING/BUFFERING state, title, position, volume. No start/stop needed.",
       "type": "Fun"
     },
     {
