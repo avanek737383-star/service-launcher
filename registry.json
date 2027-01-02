@@ -301,6 +301,32 @@
       "type": "Fun"
     },
     {
+      "desc": "Every fleet device online/offline, last seen, uptime, services + reboot buttons (Inspiron hard-blocked)",
+      "health": "http://127.0.0.1:8539/healthz",
+      "host": "nuc",
+      "icon": "\ud83d\udda5\ufe0f",
+      "id": "fleet-status",
+      "keywords": "fleet status devices online offline reboot restart nuc dan inspiron mac windows yoga hp 2011 machines",
+      "name": "Fleet Status",
+      "origin": "NUC",
+      "port": 8539,
+      "start": "Always-on on the NUC (OpenRC fleet-status). No start/stop needed.",
+      "type": "System"
+    },
+    {
+      "desc": "Check vs apply updates across the fleet with explicit updated/current/failed/skipped log; Mac/Windows via updater shortcuts",
+      "health": "http://127.0.0.1:8541/healthz",
+      "host": "nuc",
+      "icon": "\u2b06\ufe0f",
+      "id": "fleet-updater",
+      "keywords": "fleet updater updates upgrade packages apk dnf apt brew winget mac windows linux patch",
+      "name": "Fleet Updater",
+      "origin": "NUC",
+      "port": 8541,
+      "start": "Always-on on the NUC (OpenRC fleet-updater). No start/stop needed.",
+      "type": "System"
+    },
+    {
       "desc": "MDOT highway cams with approx live vehicle counts",
       "health": "http://127.0.0.1:8144/healthz",
       "host": "nuc",
@@ -699,7 +725,7 @@
       "type": "Tools"
     },
     {
-      "desc": "Living Room TV \u2014 paste a stream URL, Dan sends it straight to the TV, full quality + audio, no mirroring",
+      "desc": "Living Room TV \u2014 paste a link, Go, Cast; the TV windows into Dan's browser",
       "health": "http://100.92.243.96:8524/health",
       "host": "dan",
       "icon": "\ud83d\udcfa",
@@ -708,7 +734,7 @@
       "name": "TV Cast",
       "origin": "Dan PC",
       "port": 8524,
-      "start": "Always-on on Dan PC (systemd user service dan-tv-control v1.2.1 + Tailscale Serve :8524). Live interactive Dan browser window (click/scroll/type), Test Link home verdict, PLAYING/BUFFERING state. No start/stop needed.",
+      "start": "Always-on on Dan PC (systemd user service dan-tv-control v1.3.0 + Tailscale Serve :8524). Browser auto-starts and stays up; paste link, Go to preview/control it like a normal computer, Cast sends it to the TV. No start/stop needed.",
       "type": "Fun"
     },
     {
