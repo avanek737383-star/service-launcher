@@ -64,6 +64,19 @@
       "type": "Explore"
     },
     {
+      "desc": "Tap two points in the camera view, get the distance \u2014 points stay pinned as you move",
+      "health": "http://127.0.0.1:8151/healthz",
+      "host": "nuc",
+      "icon": "\ud83d\udccf",
+      "id": "ar-measure",
+      "keywords": "measure tape ruler distance ar camera length feet inches room dimension",
+      "name": "AR Measure",
+      "origin": "NUC",
+      "port": 8543,
+      "start": "On the NUC: sudo rc-service ar-measure restart",
+      "type": "Tools"
+    },
+    {
       "desc": "Paste a number, fly to its area code",
       "health": "http://127.0.0.1:8135/healthz",
       "host": "nuc",
