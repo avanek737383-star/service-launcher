@@ -36,7 +36,7 @@ assert '#loadOverlay{position:absolute;inset:0;z-index:5' in html
 assert 'background:var(--bg)' in html and 'pointer-events:auto' in html
 assert 'Still loading' in html  # slow-service note (printer) after 20s
 sw=(pathlib.Path('public/sw.js')).read_text()
-assert 'launcher-v129' in sw and 'launcher-v78' not in sw
+assert 'launcher-v130' in sw and 'launcher-v78' not in sw
 # v1.0.4: hub scroll-locked behind the viewer (body pinned, restored on
 # close), viewer-chrome gestures swallowed, no scroll chaining
 assert 'body.viewer-open{position:fixed' in html and 'overscroll-behavior:none' in html
@@ -136,7 +136,7 @@ assert {'cloud-gaming','windows-vm'}==server.PC_DEPENDENT  # v1.0.49: birdid has
 assert '.card.busy .dot{background:#f59e0b' in html and 'busyPulse' in html
 assert 'Busy — PC working' in html and 'class="legend"' in html
 assert "s.state=='busy'?'busy'" in html
-assert 'launcher-v129' in sw and 'launcher-v78' not in sw
+assert 'launcher-v130' in sw and 'launcher-v78' not in sw
 print('busy ok')
 
 # v1.0.20: Busy = unavailable (Andrew, Dec 16) - same white haze as
@@ -233,7 +233,7 @@ _srv=pathlib.Path('server.py').read_text()
 assert 'stale-while-revalidate' in _srv and '_refresh_bg' in _srv
 assert 'deadline=time.time()+2.5' in _srv and 'timeout=1.5' in _srv
 assert "'force=1' in self.path" in _srv
-assert 'launcher-v129' in sw and 'launcher-v78' not in sw
+assert 'launcher-v130' in sw and 'launcher-v78' not in sw
 print('pull-to-refresh ok')
 
 # v1.0.41 (Andrew Dec 22): loading % text and bar fill from same animated
@@ -289,7 +289,7 @@ _bird=next(s for s in r['services'] if s['id']=='birdid')
 assert _bird['origin']=='NUC + Windows PC + Dan PC'
 assert 'bird-id-worker on Dan PC' in _bird['start']
 assert _bird['health']=='http://127.0.0.1:8129/api/health'
-assert 'launcher-v129' in sw and 'launcher-v78' not in sw
+assert 'launcher-v130' in sw and 'launcher-v78' not in sw
 print('birdid fallback + fah removed ok')
 
 # v1.0.50/v1.0.51: Porch Camera card (Andrew, Dec 23) - tailnet
@@ -300,14 +300,14 @@ assert _porch['name']=='Porch Camera' and _porch['type']=='Home'
 assert _porch['url']=='https://nucwol3-ssd.taile72a68.ts.net:8500/' and _porch['port']==8500
 assert _porch['health']=='http://127.0.0.1:8134/healthz'
 assert server.service_url(_porch,{'nuc':'nucwol3-ssd.taile72a68.ts.net'})==_porch['url']
-assert 'launcher-v129' in sw and 'launcher-v78' not in sw
+assert 'launcher-v130' in sw and 'launcher-v78' not in sw
 print('porch camera card ok')
 
 # v1.0.52 (Andrew, Dec 24): closing a service clears the search field
 # so returning to the hub shows the full grid, not the filtered pair.
 assert "function clearSearch(){if(!searchEl.value&&!query)return;searchEl.value='';query='';semanticScores={};semanticFor='';semanticSeq++;clearTimeout(semanticTimer);render()}" in html  # v1.0.61 also clears semantic state
 assert "unlockHubScroll();clearSearch();" in html
-assert open("VERSION").read().strip()=="1.1.84"
+assert open("VERSION").read().strip()=="1.1.85"
 # v1.1.62: inline Aero JS must parse (a dropped brace killed desktop/Start/right-click)
 import re as _re, subprocess as _sp, tempfile as _tf, os as _os
 _scripts=_re.findall(r"<script[^>]*>(.*?)</script>",open("public/aero.html").read(),_re.S)
@@ -766,7 +766,7 @@ print("aero phone search overhaul ok")
 assert 'id="pq"' in _aero and 'autocapitalize="sentences"' in _aero
 assert 'autocapitalize="off"' not in _aero
 assert '<input id="q" placeholder="Search programs and files" autocomplete="off" autocapitalize="sentences"' in _aero
-assert "$('psearchbtn').onclick=()=>{$('pq').value='';semantic={};semFor='';semSeq++;clearTimeout(semTimer);openSheet('');$('pq').focus()};" in _aero
+assert "$('psearchbtn').onclick=()=>{if(Date.now()<suppressClickUntil)return;$('pq').value='';semantic={};semFor='';semSeq++;clearTimeout(semTimer);openSheet('');$('pq').focus()};" in _aero
 assert "openSheet($('pq').value.trim()?undefined:'')" not in _aero
 assert "if($('pq').value.trim())renderPhoneResults()" not in _aero
 print("aero search fresh-on-open + autocapitalize ok")
@@ -909,7 +909,7 @@ print("ok v1.1.66 manifest ids")
 # v1.1.67 edge-to-edge app mode
 _aero=open("public/aero.html").read()
 assert "aero-edge" in _aero and "app-edge" in _aero
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
 print("ok v1.1.67 edge mode")
 
 # v1.1.68 phone nav spread (Andrew Dec 31 2026: Recents toward left
@@ -917,7 +917,7 @@ print("ok v1.1.67 edge mode")
 _aero=open("public/aero.html").read()
 assert "#pnav{display:flex;justify-content:space-between" in _aero
 assert "flex-direction:column;justify-content:space-between" in _aero
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
 print("ok v1.1.68 nav spread")
 
 # v1.1.69 (Andrew, Dec 31 2026): Sky Fireworks registered as service
@@ -925,7 +925,7 @@ print("ok v1.1.68 nav spread")
 _fw=[s for s in r["services"] if s["id"]=="sky-fireworks"]
 assert len(_fw)==1 and _fw[0]["port"]==8538
 assert _fw[0]["health"]=="http://127.0.0.1:8150/healthz"
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
 print("ok v1.1.69 sky fireworks")
 
 # v1.1.70 (Andrew, Jan 1 2027): tray date centered under the time, and
@@ -938,7 +938,7 @@ assert "now.getMilliseconds()/1000" in _aero
 assert "requestAnimationFrame(clockSweepFrame)" in _aero
 assert "prefers-reduced-motion: reduce" in _aero
 assert "stopClockSweep" in _aero and "visibilitychange" in _aero
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
 print("ok v1.1.70 clock center + smooth sweep")
 
 # v1.1.71 drag-to-unmaximize + taskbar glass (Andrew Jan 1 2027)
@@ -946,14 +946,14 @@ _aero=open("public/aero.html").read()
 assert "maxGrab" in _aero and "drag-to-unmaximize" in _aero
 assert "BUTTON'||el.classList.contains" not in _aero
 assert ".tbtn.opened{border-color:rgba(220,242,255,.55)" in _aero
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
 print("ok v1.1.71 drag-unmaximize + glass")
 
 # v1.1.72 Jellyfin same-origin proxy + fallback (Andrew Jan 1 2027)
 aero=open("public/aero.html").read(); srv=open("server.py").read()
 assert "/jellyfin/web/" in srv and "externalUrl" in srv and "_proxy_jellyfin_ws" in srv
 assert "Click to open in new tab" in aero and "Click to open in a pop-up window" in aero
-assert "jellyfinWatch" in aero and "launcher-v129" in open("public/sw.js").read()
+assert "jellyfinWatch" in aero and "launcher-v130" in open("public/sw.js").read()
 print("ok v1.1.72 jellyfin proxy")
 
 # v1.1.73 pointer-tight snap + stale flyout (Andrew Jan 1 2027)
@@ -967,7 +967,7 @@ print("ok v1.1.73 snap pointer-tight")
 _tv=[s for s in r["services"] if s["id"]=="tv-cast"]
 assert len(_tv)==1 and _tv[0]["port"]==8524 and _tv[0]["host"]=="dan"
 assert _tv[0]["health"]=="http://100.92.243.96:8524/health"
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
 print("ok v1.1.74 tv cast #61")
 
 # v1.1.77 MiraPlug Director service #62 (Andrew Jan 1 2027)
@@ -977,14 +977,14 @@ assert _mp[0]["name"]=="MiraPlug Director" and _mp[0]["desc"].startswith("S4 Min
 assert _tv[0]["desc"].startswith("Living Room TV")
 _srv=open("server.py").read()
 assert "MIRAPLUG_PREFIX" in _srv and "/miraplug-director/" in _srv
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
 print("ok v1.1.77 miraplug director #62")
 
 # Aero v1.1.79: search/UI text not selectable, inputs/logs copyable
 aero=open("public/aero.html").read()
 assert "body{user-select:none;-webkit-user-select:none}" in aero
 assert "input,textarea,select" in aero and "user-select:text" in aero
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
 
 
 # Aero v1.1.81: Task Manager graphs render at displayed size x DPR
@@ -995,4 +995,51 @@ assert "cv.clientWidth||520" in aero and "window.devicePixelRatio" in aero
 assert "g.setTransform(dpr,0,0,dpr,0,0)" in aero
 assert "g.lineJoin='round'" in aero and "g.lineCap='round'" in aero
 assert "quadraticCurveTo" in aero
-assert "launcher-v129" in open("public/sw.js").read()
+assert "launcher-v130" in open("public/sw.js").read()
+
+
+# v1.1.85 pull-down search (Andrew Jan 1 2027 evening): one-finger
+# swipe down from anywhere near the top of the phone home surface
+# pulls search open following the finger; threshold/flick commits
+# with synchronous focus, horizontal paging / swipe-up / jiggle /
+# open apps / nav / dock / Awake never trigger it.
+_aero = open("public/aero.html").read()
+assert "Pull-down search (Andrew Jan 1 2027 evening)" in _aero
+assert "#psheet.pulling{display:flex;transition:none" in _aero
+assert "#psheet.pull-settling{transition:transform .26s" in _aero
+assert "overscroll-behavior:none" in _aero
+assert "#phone .psearch,#pdots{touch-action:none}" in _aero
+assert "dy<=Math.abs(dx)*1.4" in _aero  # direction lock, horizontal cancels
+assert "Math.abs(dx)>14&&Math.abs(dx)>=dy" in _aero  # paging wins
+assert "dy<-14" in _aero  # swipe up is not search
+assert "e.touches.length!==1" in _aero  # one finger only
+assert ".pinst:not(.hidden):not(.closing)" in _aero  # not over an open app
+assert "closest('.pinst,#psheet,#pnav,#pdock,#phone-awake,input,.pinb')" in _aero
+assert "if(jiggle||(gst&&gst.clone))" in _aero  # jiggle/icon-drag untouched
+assert "settlePull(true);$('pq').focus()" in _aero  # focus in touchend
+assert "held still = no flick" in _aero
+assert "turned horizontal: cancel" in _aero
+assert "launcher-v130" in open("public/sw.js").read()
+_pull = _aero.split("// [pull-search-start]")[1].split("// [pull-search-end]")[0]
+_js_pull = _pull + """
+function assert(c,m){if(!c){console.error(m);process.exit(1)}}
+assert(pullZoneH(844)===340,'portrait zone capped generous');
+assert(pullZoneH(700)>290&&pullZoneH(700)<300,'portrait zone ~42%');
+assert(Math.abs(pullZoneH(390)-163.8)<0.01,'landscape zone from height');
+assert(pullZoneH(300)===160,'zone floor');
+assert(pullProgress(0)===0&&pullProgress(140)===1,'progress ends');
+assert(pullProgress(70)===0.5,'progress midpoint');
+assert(pullProgress(1000)===1,'progress rubber-capped');
+assert(pullShouldOpen(76,0),'distance threshold opens');
+assert(!pullShouldOpen(75,0),'short slow pull settles back');
+assert(pullShouldOpen(40,0.6),'downward flick opens');
+assert(!pullShouldOpen(40,0.2),'slow short pull does not');
+assert(!pullShouldOpen(20,2),'tiny flick does not');
+console.log('pull-search js ok');
+"""
+with tempfile.TemporaryDirectory() as _td:
+    _script = os.path.join(_td, 'pull-search-test.js')
+    open(_script, 'w').write(_js_pull)
+    _out = subprocess.run(['node', _script], capture_output=True, text=True)
+    assert _out.returncode == 0, _out.stderr
+print("ok v1.1.85 pull-down search")
